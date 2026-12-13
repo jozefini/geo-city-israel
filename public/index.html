@@ -107,9 +107,9 @@
         </div>
         <div id="connForm" class="space-y-3 px-4 pb-4">
           <div>
-            <label class="label" for="envSelect">Backend URL</label>
-            <input id="envSelect" class="field font-mono text-xs" spellcheck="false" autocomplete="off" placeholder="https://your-api-host.com" />
-            <p id="envHint" class="mt-1 text-[11px] text-slate-500">The API's address, e.g. https://tickets-api.example.com. Paths are dropped.</p>
+            <label class="label" for="envSelect">Backend</label>
+            <select id="envSelect" class="field"></select>
+            <p id="envHint" class="mt-1 text-[11px] text-slate-500">Set by the deployment. The address stays on the server.</p>
           </div>
           <div class="seg" id="authSeg">
             <button data-tab="otp">Phone + code</button>
@@ -540,7 +540,7 @@ const DEFAULT_FILTERS = {
 };
 
 const state = {
-  env: LS.get("backend", ""), // the API host, as the user typed it (normalised)
+  env: LS.get("backendKey", ""), // "preprod" or "production"; the address lives on the server
   token: LS.get("token", ""),
   cities: [],          // [{ id, title, n, coords|null, source }]
   cityById: new Map(),
@@ -564,7 +564,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 // Opened from disk, the page still talks to the local proxy.
 // Any copy that is not served by serve.mjs itself (a file, GitHub Pages)
 // sends its requests to the proxy running on this computer.
-const PROXY_ORIGIN = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : "http://127.0.0.1:5178";
+const PROXY_ORIGIN = location.origin;
 
 class ApiError extends Error {
   constructor(message, info) { super(message); this.info = info; }
@@ -579,31 +579,24 @@ async function api(path, opts = {}) {
   }
 }
 
-// The backend is whatever the user typed: any link of the API works, and
-// only its host is kept ("tickets-api.example.com/api/v3/x?y" becomes
-// "tickets-api.example.com"); the proxy adds "/api/" when it calls it.
-function normalizeBackend(input) {
-  let text = String(input || "").trim();
-  if (!text) return null;
-  if (!/^[a-z]+:\/\//i.test(text)) text = "https://" + text;
-  try {
-    const host = new URL(text).host.toLowerCase();
-    return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?$/.test(host) ? host : null;
-  } catch { return null; }
+// The backends this deployment has, by name only: their addresses are
+// server environment variables and never reach the page.
+let backends = [];
+async function loadBackends() {
+  try { backends = await (await fetch("/api/envs")).json(); } catch { backends = []; }
+  $("envSelect").innerHTML = backends.map((b) => `<option value="${b.key}">${b.label}</option>`).join("");
+  if (!backends.length) {
+    $("envHint").textContent = "No backend is set on this deployment (BACKEND_URL_PREPROD, BACKEND_URL_PRODUCTION).";
+    $("envHint").className = "mt-1 text-[11px] text-rose-600";
+  }
+  if (!backends.some((b) => b.key === state.env)) { state.env = backends[0]?.key || ""; LS.set("backendKey", state.env); }
+  $("envSelect").value = state.env;
 }
-// Shown in the field as the bare address; "/api/" is added by the proxy.
-function backendUrl(host) { return `https://${host}`; }
-function readBackendInput() {
-  const host = normalizeBackend($("envSelect").value);
-  $("envHint").textContent = host ? "The API's address, e.g. https://tickets-api.example.com. Paths are dropped." : "Not a URL. Paste the API's address, e.g. a link to any of its requests.";
-  $("envHint").className = `mt-1 text-[11px] ${host ? "text-slate-500" : "text-rose-600"}`;
-  if (host) $("envSelect").value = backendUrl(host);
-  return host;
-}
-$("envSelect").addEventListener("change", readBackendInput);
+function readBackendInput() { return $("envSelect").value || null; }
+
 
 async function rawApi(path, { method = "GET", params, body, noAuth } = {}) {
-  if (!state.env) throw new ApiError("Enter the backend URL first.", { status: 0 });
+  if (!state.env) throw new ApiError("Pick a backend first.", { status: 0 });
   const url = new URL(`/api/${state.env}/${path}`, PROXY_ORIGIN);
   for (const [k, v] of Object.entries(params || {})) url.searchParams.set(k, v);
   const started = performance.now();
@@ -628,7 +621,7 @@ async function rawApi(path, { method = "GET", params, body, noAuth } = {}) {
   const info = {
     status: res.status,
     ms: Math.round(performance.now() - started),
-    upstreamUrl: res.headers.get("x-upstream-url") || url.toString(),
+    upstreamUrl: url.toString(),
     raw: json,
   };
   const envelope = json && typeof json === "object" ? json : null;
@@ -658,7 +651,7 @@ function renderConnection(forceOpen = false) {
   $("connForm").classList.toggle("hidden", !open);
   $("connSummary").classList.toggle("hidden", open);
   $("connToggle").textContent = open ? (has ? "Close" : "") : "Edit";
-  $("envSelect").value = state.env ? backendUrl(state.env) : "";
+  $("envSelect").value = state.env;
   $("tokenInput").value = state.token;
   if (auth.expired) auth.tab = "otp";
   renderAuthTab();
@@ -746,9 +739,9 @@ $("otpSend").onclick = async () => {
   const phone = $("phoneInput").value.replace(/\D/g, "");
   if (!/^05\d{8}$/.test(phone)) return setOtpMsg("Enter a mobile number: 05 and eight digits.", true);
   const host = readBackendInput();
-  if (!host) return setOtpMsg("Enter the backend URL first.", true);
+  if (!host) return setOtpMsg("No backend on this deployment.", true);
   auth.envChanged ||= host !== state.env;
-  state.env = host; LS.set("backend", host);
+  state.env = host; LS.set("backendKey", host);
   auth.phone = phone; LS.set("phone", phone);
   $("otpSend").disabled = true; setOtpMsg("Sending…");
   try {
@@ -812,7 +805,7 @@ $("tokenSave").onclick = () => {
   auth.refresh = ""; LS.set("refresh", ""); auth.expired = false; clearTimeout(refreshTimer);
   state.env = host;
   LS.set("token", state.token);
-  LS.set("backend", state.env);
+  LS.set("backendKey", state.env);
   renderConnection();
   if (envChanged) { state.cities = []; state.cityId = null; renderCityInput(); renderMapCities(); }
   if (state.token) loadData(); // a new token loads cities and categories again
@@ -879,17 +872,8 @@ let geoDone = 0;
 
 // Placements also go to geo-cache.json through serve.mjs, so they survive a
 // reload, a cleared browser and another browser.
-let geoPending = {};
-let geoSaveTimer;
-function saveGeoToDisk(entries) {
-  Object.assign(geoPending, entries);
-  clearTimeout(geoSaveTimer);
-  geoSaveTimer = setTimeout(() => {
-    const body = JSON.stringify(geoPending);
-    geoPending = {};
-    fetch(new URL("/geo-cache", PROXY_ORIGIN), { method: "POST", body }).catch(() => {});
-  }, 1500);
-}
+// Places found online stay in this browser (the geo cache in localStorage).
+function saveGeoToDisk() {}
 async function loadGeoFromDisk() {
   try {
     const saved = await (await fetch(new URL("/geo-cache", PROXY_ORIGIN))).json();
@@ -1968,7 +1952,7 @@ if (auth.refresh && (decodeJwt(state.token)?.exp ?? 0) * 1000 < Date.now()) refr
 renderStatuses();
 renderDates();
 renderCityInput();
-loadGeoFromDisk().then(() => { if (state.token) loadData(); });
+Promise.all([loadGeoFromDisk(), loadBackends()]).then(() => { if (state.token && state.env) loadData(); });
 </script>
 </body>
 </html>
