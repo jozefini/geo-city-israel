@@ -16,7 +16,6 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 // Only these hosts are reachable: this is not an open proxy.
 const ENVS = {
   preprod: "https://tickets-api.preprod-mvlm.com/api/",
-  "preprod-2": "https://tickets-api.preprod-2-mvlm.com/api/",
   production: "https://tickets-api.mevalim.co.il/api/",
 };
 

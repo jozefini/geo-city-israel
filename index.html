@@ -26,6 +26,7 @@
     .card { @apply rounded-2xl bg-white ring-1 ring-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)]; }
     .card-h { @apply flex items-center justify-between px-4 pt-3.5 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400; }
     .label { @apply mb-1.5 block text-xs font-medium text-slate-500; }
+    #map.gps-mode, #map.gps-mode .leaflet-grab, #map.gps-mode .leaflet-interactive { cursor: crosshair; }
     .qa-spin { @apply animate-spin rounded-full border-2 border-slate-200 border-t-indigo-500; }
     .field { @apply w-full rounded-xl border-0 bg-slate-50 px-3 py-2 text-sm text-slate-800 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500; }
     .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40; }
@@ -109,7 +110,6 @@
             <label class="label" for="envSelect">Environment</label>
             <select id="envSelect" class="field">
               <option value="preprod">Preprod · tickets-api.preprod-mvlm.com</option>
-              <option value="preprod-2">Preprod 2 · tickets-api.preprod-2-mvlm.com</option>
               <option value="production">Production · tickets-api.mevalim.co.il</option>
             </select>
           </div>
@@ -180,8 +180,21 @@
 
       <!-- City -->
       <section class="card">
-        <div class="card-h"><span>City</span><span id="cityIdBadge" class="font-mono normal-case tracking-normal text-slate-400"></span></div>
-        <div class="space-y-3 px-4 pb-4">
+        <div class="card-h"><span>Location</span><span id="cityIdBadge" class="font-mono normal-case tracking-normal text-slate-400"></span></div>
+        <div class="px-4 pb-3">
+          <div class="seg" id="locSeg">
+            <button data-v="city">City</button>
+            <button data-v="gps">Fake GPS</button>
+          </div>
+        </div>
+        <div id="gpsPane" class="hidden space-y-3 px-4 pb-4">
+          <div id="gpsPoint" class="rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-inset ring-slate-200"></div>
+          <div class="space-y-1 text-[11px] leading-snug text-slate-500">
+            <p><b class="text-slate-700">Click anywhere on the map</b> to drop the pin. Once it is down, drag it to move it, or Clear it to drop a new one. It stands for the phone's GPS fix.</p>
+            <p>Sent like the app's <span class="he">סביבך</span> mode: <span class="font-mono">coordinates {lat, lng}</span>, with no <span class="font-mono">city</span> and no <span class="font-mono">city_scope</span>. The backend answers every venue within <b>30 km</b> of the point (<span class="font-mono">DEFAULT_RADIUS_KM</span>, the client can't change it), each with its <span class="font-mono">distance_km</span>.</p>
+          </div>
+        </div>
+        <div id="cityPane" class="space-y-3 px-4 pb-4">
           <div class="relative" id="combo">
             <div class="relative">
               <svg viewBox="0 0 24 24" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -312,7 +325,7 @@
           <div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Results</div>
           <div class="mt-1 flex items-baseline gap-2">
             <span id="resCount" class="text-4xl font-bold tabular-nums tracking-tight text-slate-900"></span>
-            <span id="resCountLabel" class="text-sm text-slate-500">Not fetched yet. Pick a city.</span>
+            <span id="resCountLabel" class="text-sm text-slate-500">Not fetched yet. Pick a city or drop a GPS pin.</span>
           </div>
           <div id="resQuery" class="mt-2 flex flex-wrap items-center gap-1.5"></div>
         </div>
@@ -532,7 +545,7 @@ const DEFAULT_FILTERS = {
 };
 
 const state = {
-  env: LS.get("env", "preprod"),
+  env: ["preprod", "production"].includes(LS.get("env")) ? LS.get("env") : "preprod",
   token: LS.get("token", ""),
   cities: [],          // [{ id, title, n, coords|null, source }]
   cityById: new Map(),
@@ -542,7 +555,7 @@ const state = {
   geoCache: LS.get("geo", {}),   // norm(title) -> [lat,lng] | null
   result: null,
   tab: "events",
-  layers: { cities: true, labels: false, events: true, radius: true, boundary: true, ...LS.get("layers", {}) },
+  layers: { cities: false, labels: false, events: true, radius: true, boundary: true, ...LS.get("layers2", {}) },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -948,7 +961,12 @@ async function loadData() {
     renderCategories();
     renderCityInput();
     renderMapCities();
-    if (state.cityId) selectCity(state.cityId, { fly: true, keepResult: true });
+    if (state.locMode === "gps" && state.gps) {
+      // A saved pin: show it and fetch around it right away.
+      renderLocMode();
+      renderSelection({ fly: true });
+      autoRun();
+    } else if (state.cityId) selectCity(state.cityId, { fly: true, keepResult: true });
     else map.fitBounds(ISRAEL_BOUNDS);
     setStatus(cats.error ? `Cities loaded · categories failed: ${cats.error.message}` : "Data loaded", cats.error ? "warn" : "idle");
   } catch (error) {
@@ -970,7 +988,7 @@ function renderDataStats() {
   const missing = state.cities.filter((c) => !c.coords);
   const btn = $("unplacedBtn");
   const busy = geoBusy;
-  btn.classList.toggle("hidden", !missing.length || busy);
+  btn.classList.add("hidden"); // never shown: the few left have no place on OpenStreetMap
   btn.innerHTML = `⚠ ${missing.length} not on the map: <span class="he">${esc(missing.slice(0, 6).map((c) => c.title).join(", "))}${missing.length > 6 ? "…" : ""}</span> · retry`;
 }
 $("unplacedBtn").onclick = () => queueGeocode(state.cities.filter((c) => !c.coords), { retry: true });
@@ -1177,14 +1195,86 @@ function renderDates() {
   $("dateResolved").textContent = r.date_start ? `date_start ${r.date_start} · date_end ${r.date_end}` : custom ? "Pick both dates" : "no date filter";
 }
 
+// ─── Location: a city, or a fake GPS pin ────────────────────────────────
+state.locMode = LS.get("locMode", "city");
+state.gps = LS.get("gps", null); // [lat, lng]
+
+/** What the search is about: the picked city, or the GPS pin dressed as one. */
+function currentRef() {
+  if (state.locMode === "gps") {
+    return state.gps ? { id: "gps", gps: true, n: "\u0000gps", title: "GPS pin", coords: state.gps } : null;
+  }
+  return state.cityById.get(state.cityId) || null;
+}
+function refOf(r) {
+  return r?.ref?.gps ? r.ref : state.cityById.get(r?.cityId) || r?.ref || null;
+}
+
+function setGps(latlng) {
+  state.gps = [Number(latlng[0].toFixed(5)), Number(latlng[1].toFixed(5))];
+  LS.set("gps", state.gps);
+  renderLocMode();
+  renderSelection();
+  autoRun();
+}
+
+function setLocMode(mode) {
+  if (state.locMode === mode) return;
+  state.locMode = mode;
+  LS.set("locMode", mode);
+  renderLocMode();
+  renderSelection({ fly: true });
+  autoRun();
+}
+
+function renderLocMode() {
+  const gps = state.locMode === "gps";
+  for (const b of $("locSeg").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === state.locMode));
+  $("gpsPane").classList.toggle("hidden", !gps);
+  $("cityPane").classList.toggle("hidden", gps);
+  // Pin mode only until a pin is down: after it, the map behaves as usual
+  // and the pin moves by dragging (or Clear starts pin mode again).
+  $("map").classList.toggle("gps-mode", gps && !state.gps);
+  $("cityIdBadge").textContent = gps ? "coordinates" : state.cityId ? `id ${state.cityId}` : "";
+  $("gpsPoint").innerHTML = state.gps
+    ? `<div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-sm font-semibold text-slate-800">Pin dropped</div>
+          <div class="font-mono text-[11px] text-slate-500">${state.gps[0]}, ${state.gps[1]}${nearestCityText(state.gps)}</div>
+        </div>
+        <button id="gpsClear" class="btn-ghost px-2.5 py-1 text-xs">Clear</button>
+      </div>`
+    : `<div class="text-sm font-semibold text-indigo-700">Pin mode: click the map to drop the pin.</div>`;
+  const clear = $("gpsClear");
+  if (clear) clear.onclick = () => { state.gps = null; LS.set("gps", null); renderLocMode(); renderSelection(); renderRunState(); };
+  renderRunState();
+}
+
+function nearestCityText(point) {
+  let best = null, bestKm = Infinity;
+  for (const c of state.cities) {
+    if (!c.coords) continue;
+    const km = dist(point, c.coords);
+    if (km < bestKm) { bestKm = km; best = c; }
+  }
+  return best ? ` · near ${best.title} (${bestKm.toFixed(1)} km)` : "";
+}
+
+for (const b of document.querySelectorAll("#locSeg button")) b.onclick = () => setLocMode(b.dataset.v);
+
 function buildBody(page) {
   const f = state.filters;
-  const city = state.cityById.get(state.cityId);
+  const city = currentRef();
   const body = { statuses: f.statuses, sort_by: f.sortBy, sort: "ASC" };
   if (f.categories.length) body.categories = f.categories;
-  body.city = city.id;
-  body.city_scope = f.scope;
-  if (f.sortBy === "distance" && city.coords) body.coordinates = { lat: city.coords[0], lng: city.coords[1] };
+  if (city.gps) {
+    // The app's "nearby": the point alone, never a city beside it.
+    body.coordinates = { lat: city.coords[0], lng: city.coords[1] };
+  } else {
+    body.city = city.id;
+    body.city_scope = f.scope;
+    if (f.sortBy === "distance" && city.coords) body.coordinates = { lat: city.coords[0], lng: city.coords[1] };
+  }
   Object.assign(body, resolveDates());
   if (f.withStars) body.with_stars = 1;
   body.page = page;
@@ -1212,6 +1302,7 @@ const cityLayer = L.layerGroup().addTo(map);
 const selectionLayer = L.layerGroup().addTo(map);
 // Event dots sit above the selected city's pin.
 map.createPane("events").style.zIndex = 640; // over the pin (600), under hover cards (650)
+map.createPane("gpsPin").style.zIndex = 645; // the GPS pin: over the event dots, under their cards
 const eventRenderer = L.canvas({ pane: "events" });
 const eventLayer = L.layerGroup().addTo(map);
 const cityMarkers = new Map();
@@ -1223,7 +1314,10 @@ function addCityMarker(city) {
   m.bindTooltip(state.layers.labels ? esc(city.title) : `${esc(city.title)} · ${city.id}`, state.layers.labels
     ? { permanent: true, direction: "right", offset: [6, 0], className: "city-label" }
     : { direction: "top", offset: [0, -6], className: "city-tip" });
-  m.on("click", () => selectCity(city.id, { fly: false }));
+  m.on("click", () => {
+    if (state.locMode !== "gps") selectCity(city.id, { fly: false });
+    else if (!state.gps) setGps(city.coords);
+  });
   m.on("mouseover", () => m.setStyle({ radius: 6, fillColor: "#4f46e5" }));
   m.on("mouseout", () => paintCityMarker(city.id));
   cityMarkers.set(city.id, m);
@@ -1249,9 +1343,24 @@ async function renderSelection({ fly = false } = {}) {
   const seq = ++selectionSeq;
   selectionLayer.clearLayers();
   cityMarkers.forEach((_, id) => paintCityMarker(id));
-  const city = state.cityById.get(state.cityId);
+  const city = currentRef();
 
   if (!city) return;
+  if (city.gps) {
+    if (state.layers.radius) {
+      const circle = L.circle(city.coords, { radius: RADIUS_KM * 1000, color: "#0ea5e9", weight: 2, dashArray: "8 6", fillColor: "#0ea5e9", fillOpacity: 0.06, interactive: false }).addTo(selectionLayer);
+      if (fly) map.flyToBounds(circle.getBounds(), { duration: 0.8, padding: [40, 40] });
+    } else if (fly) map.flyTo(city.coords, 11, { duration: 0.8 });
+    const pin = L.marker(city.coords, {
+      pane: "gpsPin",
+      draggable: true,
+      zIndexOffset: 1000,
+      icon: L.divIcon({ className: "", iconSize: [30, 40], iconAnchor: [15, 38], html: `<svg viewBox="0 0 24 32" class="h-10 w-[30px] drop-shadow-md"><path d="M12 0C5.4 0 0 5.2 0 11.7 0 20.3 12 32 12 32s12-11.7 12-20.3C24 5.2 18.6 0 12 0z" fill="#4f46e5"/><circle cx="12" cy="11.5" r="4.5" fill="#fff"/></svg>` }),
+    }).addTo(selectionLayer);
+    pin.bindTooltip(`GPS pin · ${RADIUS_KM} km around it. Drag to move.`, { direction: "top", offset: [0, -36], className: "city-tip" });
+    pin.on("dragend", () => { const p = pin.getLatLng(); setGps([p.lat, p.lng]); });
+    return;
+  }
 
   if (!city.coords) return;
 
@@ -1282,6 +1391,8 @@ async function renderSelection({ fly = false } = {}) {
   if (fly && state.filters.scope === "only") map.flyToBounds(poly.getBounds(), { duration: 0.6, padding: [60, 60] });
 }
 
+map.on("click", (e) => { if (state.locMode === "gps" && !state.gps) setGps([e.latlng.lat, e.latlng.lng]); });
+
 function selectCity(id, { fly = true, keepResult = false } = {}) {
   state.cityId = id;
   LS.set("cityId", id);
@@ -1289,7 +1400,7 @@ function selectCity(id, { fly = true, keepResult = false } = {}) {
   if (picked && !picked.coords) queueGeocode([picked], { front: true, retry: true });
   renderCityInput();
   renderSelection({ fly });
-  autoRun();
+  if (state.locMode === "city") autoRun();
   if (!keepResult && state.result && state.result.cityId !== id) {
     // Results belong to the city they were fetched for: mark them stale.
     $("resStatus").textContent = "Stale: city changed";
@@ -1299,7 +1410,7 @@ function selectCity(id, { fly = true, keepResult = false } = {}) {
 
 // Layer switches
 function bindLayer(id, key, after) {
-  bindSwitch(id, () => state.layers[key], (v) => { state.layers[key] = v; LS.set("layers", state.layers); after(); });
+  bindSwitch(id, () => state.layers[key], (v) => { state.layers[key] = v; LS.set("layers2", state.layers); after(); });
 }
 bindLayer("layerCities", "cities", () => { state.layers.cities ? cityMarkers.forEach((m) => m.addTo(cityLayer)) : cityLayer.clearLayers(); });
 bindLayer("layerLabels", "labels", renderMapCities);
@@ -1311,9 +1422,9 @@ bindLayer("layerBoundary", "boundary", () => renderSelection());
 // Running the request
 // ═══════════════════════════════════════════════════════════════════════════
 function renderRunState() {
-  const ready = !!state.token.trim() && !!state.cityById.get(state.cityId);
+  const ready = !!state.token.trim() && !!currentRef();
   $("runBtn").disabled = !ready || running;
-  $("runHint").textContent = !state.token.trim() ? "Set an access token first" : !state.cities.length ? "Load cities first" : !state.cityId ? "Pick a city" : "Fetches on every change · ⌘↵ to refetch";
+  $("runHint").textContent = !state.token.trim() ? "Set an access token first" : state.locMode === "gps" ? (state.gps ? "Fetches on every change · ⌘↵ to refetch" : "Click the map to drop the GPS pin") : !state.cities.length ? "Load cities first" : !state.cityId ? "Pick a city" : "Fetches on every change · ⌘↵ to refetch";
 }
 
 function setStatus(text, kind = "idle", tip = text) {
@@ -1333,7 +1444,7 @@ let running = false;
 async function run() {
   if ($("runBtn").disabled) return;
   rerun = false;
-  const city = state.cityById.get(state.cityId);
+  const city = currentRef();
   running = true;
   renderRunState();
   setStatus("Fetching…", "busy");
@@ -1352,7 +1463,8 @@ async function run() {
     const web = first.web_events ?? first.webEvents ?? {};
     state.result = {
       cityId: city.id,
-      scope: state.filters.scope,
+      ref: city,
+      scope: city.gps ? "around" : state.filters.scope,
       found: Number(first.results_found ?? first.resultsFound ?? 0),
       pages: Number(first.pages ?? 1),
       page: state.page || 1,
@@ -1369,7 +1481,7 @@ async function run() {
     setStatus(`OK · ${state.result.ms}ms`, "ok", `${requests.length} request${requests.length > 1 ? "s" : ""} · ${state.result.ms}ms`);
   } catch (error) {
     if (error.info) requests.push({ body: buildBody(requests.length + 1), info: error.info, error: error.message });
-    state.result = { cityId: city.id, scope: state.filters.scope, error: error.message, events: [], web: [], requests, found: 0, pages: 0, page: state.page || 1 };
+    state.result = { cityId: city.id, ref: city, scope: city.gps ? "around" : state.filters.scope, error: error.message, events: [], web: [], requests, found: 0, pages: 0, page: state.page || 1 };
     setStatus(error.message, "error");
     if (error.info?.apiStatus === 401) renderConnection(true);
   } finally {
@@ -1478,7 +1590,7 @@ function classifyWeb(e, i, city, scope) {
 
 function classifyAll() {
   const r = state.result;
-  const city = state.cityById.get(r.cityId);
+  const city = refOf(r);
   r.events = r.rawEvents.map((e, i) => classify(e, i, city, r.scope));
   r.web = r.rawWeb.map((e, i) => classifyWeb(e, i, city, r.scope));
 }
@@ -1578,7 +1690,7 @@ function groupIcon(evs) {
 
 function groupListHtml(evs) {
   const where = evs[0].city || evs[0].place?.name || "";
-  const rows = [...evs].sort((a, b) => a.start - b.start).map((ev) => `
+  const rows = evs.map((ev) => `
     <button data-ev="${ev.key}" class="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left hover:bg-slate-50">
       <span class="h-2 w-2 shrink-0 rounded-full" style="background:${VCOLOR[ev.v]}"></span>
       <span class="min-w-0 flex-1">
@@ -1674,22 +1786,25 @@ function stat(value, label, tone = "text-slate-900") {
 
 function renderResults() {
   const r = state.result;
-  const city = state.cityById.get(r.cityId);
+  const city = refOf(r);
   $("resCount").textContent = r.error ? "!" : r.found;
   $("resCountLabel").textContent = r.error ? "request failed" : r.found === 1 ? "event found" : "events found";
   $("resCountLabel").title = "results_found";
   const scopeChip = r.scope === "around"
     ? `<span class="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-200">Around · ${RADIUS_KM} km</span>`
     : `<span class="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 ring-1 ring-inset ring-violet-200">Only in the city</span>`;
-  $("resQuery").innerHTML = city
+  $("resQuery").innerHTML = city?.gps
+    ? `<span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[12px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">Fake GPS</span><span class="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-200">${RADIUS_KM} km around the pin</span><span class="rounded-full bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-500 ring-1 ring-inset ring-slate-200">${city.coords[0]}, ${city.coords[1]}</span>`
+    : city
     ? `<span class="he inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[12px] font-semibold text-slate-700" dir="rtl"><svg viewBox="0 0 24 24" class="h-3 w-3 text-slate-400" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>${esc(city.title)}</span>${scopeChip}<span class="rounded-full bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-500 ring-1 ring-inset ring-slate-200" title="City id and its place on this map">id ${city.id} · ${city.coords ? `${city.coords[0].toFixed(3)}, ${city.coords[1].toFixed(3)}` : "not placed"}</span>`
     : "";
   const counts = { in: 0, near: 0, out: 0, unknown: 0 };
   r.events.forEach((e) => counts[e.v]++);
+  $("resStats").className = `mt-3 grid ${city?.gps ? "grid-cols-3" : "grid-cols-4"} gap-2 text-center`;
   $("resStats").innerHTML = r.error ? "" :
     stat(r.events.length, `on page ${r.page} of ${r.pages || 1}`) +
-    stat(counts.in, "in the city", "text-emerald-600") +
-    stat(counts.near, "other city ≤ 30 km", "text-sky-600") +
+    (city?.gps ? "" : stat(counts.in, "in the city", "text-emerald-600")) +
+    stat(counts.near, city?.gps ? "within 30 km of the pin" : "other city ≤ 30 km", "text-sky-600") +
     stat(counts.out + counts.unknown, "unexpected / ?", counts.out ? "text-rose-600" : "text-slate-400");
 
   const box = $("resVerdict");
@@ -1727,6 +1842,16 @@ function thumbHtml(ev) {
   return `<span class="${box} grid place-items-center text-slate-300 [&>*]:col-start-1 [&>*]:row-start-1">${imgHtml(ev.image, "h-5 w-5")}</span>`;
 }
 
+// The distance as a pill: green within 30 km, red past it, dashed when it is
+// this page's estimate rather than the backend's distance_km.
+function kmBadge(ev) {
+  if (ev.km == null) return "";
+  const far = ev.km > RADIUS_KM;
+  const tone = far ? "bg-rose-50 text-rose-700 ring-rose-200" : "bg-emerald-50 text-emerald-700 ring-emerald-200";
+  const tip = ev.kmFromApi ? "distance_km from the backend" : "estimated by this page (no distance_km)";
+  return `<span title="${tip}" class="rounded-md px-1.5 py-px text-[11px] font-semibold ring-1 ring-inset ${tone} ${ev.kmFromApi ? "" : "border border-dashed border-current"}">${kmText(ev)}</span>`;
+}
+
 function eventRow(ev, web = false) {
   const price = !web && ev.price > 0 ? `${ev.multi ? "מ־" : ""}₪${ev.price}` : "";
   return `
@@ -1735,7 +1860,7 @@ function eventRow(ev, web = false) {
       <div class="min-w-0 flex-1">
         <div class="he truncate text-right text-[13px] font-semibold text-slate-800" dir="rtl">${esc(ev.title)}</div>
         <div class="mt-0.5 flex items-center justify-between gap-2 text-[11px]">
-          <span class="shrink-0 font-mono text-slate-400">${fmtDate(ev.start)}${ev.km != null && ev.v !== "in" ? ` · ${kmText(ev)}` : ""}</span>
+          <span class="flex shrink-0 items-center gap-1.5 font-mono text-slate-400">${fmtDate(ev.start)}${kmBadge(ev)}</span>
           <span class="he truncate text-right text-slate-500" dir="rtl">${esc([ev.venue, ev.city || (web ? ev.domain : "")].filter(Boolean).join(" · ") || "no location")}</span>
         </div>
       </div>
@@ -1813,6 +1938,7 @@ $("tabBody").addEventListener("click", (e) => {
 // Boot
 // ═══════════════════════════════════════════════════════════════════════════
 renderConnection();
+renderLocMode();
 scheduleRefresh();
 if (auth.refresh && (decodeJwt(state.token)?.exp ?? 0) * 1000 < Date.now()) refreshSession();
 renderStatuses();
