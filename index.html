@@ -98,7 +98,7 @@
             <span id="tokenDot" class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500 ring-4 ring-emerald-500/15"></span>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                <span id="envBadge" class="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700"></span>
+                
                 <span id="tokenLabel">Token set</span>
               </div>
               <div id="tokenMeta" class="truncate font-mono text-[11px] text-slate-500"></div>
@@ -107,11 +107,9 @@
         </div>
         <div id="connForm" class="space-y-3 px-4 pb-4">
           <div>
-            <label class="label" for="envSelect">Environment</label>
-            <select id="envSelect" class="field">
-              <option value="preprod">Preprod · tickets-api.preprod-mvlm.com</option>
-              <option value="production">Production · tickets-api.mevalim.co.il</option>
-            </select>
+            <label class="label" for="envSelect">Backend URL</label>
+            <input id="envSelect" class="field font-mono text-xs" spellcheck="false" autocomplete="off" placeholder="https://your-api-host/api/" />
+            <p id="envHint" class="mt-1 text-[11px] text-slate-500">Paste any link of the API; only its host is kept.</p>
           </div>
           <div class="seg" id="authSeg">
             <button data-tab="otp">Phone + code</button>
@@ -545,7 +543,7 @@ const DEFAULT_FILTERS = {
 };
 
 const state = {
-  env: ["preprod", "production"].includes(LS.get("env")) ? LS.get("env") : "preprod",
+  env: LS.get("backend", ""), // the API host, as the user typed it (normalised)
   token: LS.get("token", ""),
   cities: [],          // [{ id, title, n, coords|null, source }]
   cityById: new Map(),
@@ -569,7 +567,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 // Opened from disk, the page still talks to the local proxy.
 // Any copy that is not served by serve.mjs itself (a file, GitHub Pages)
 // sends its requests to the proxy running on this computer.
-const PROXY_ORIGIN = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : "http://localhost:5178";
+const PROXY_ORIGIN = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : "http://127.0.0.1:5178";
 
 class ApiError extends Error {
   constructor(message, info) { super(message); this.info = info; }
@@ -584,7 +582,30 @@ async function api(path, opts = {}) {
   }
 }
 
+// The backend is whatever the user typed: any link of the API works, and
+// only its host is kept ("tickets-api.example.com/api/v3/x?y" becomes the
+// host "tickets-api.example.com", called as https://<host>/api/).
+function normalizeBackend(input) {
+  let text = String(input || "").trim();
+  if (!text) return null;
+  if (!/^[a-z]+:\/\//i.test(text)) text = "https://" + text;
+  try {
+    const host = new URL(text).host.toLowerCase();
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?$/.test(host) ? host : null;
+  } catch { return null; }
+}
+function backendUrl(host) { return `https://${host}/api/`; }
+function readBackendInput() {
+  const host = normalizeBackend($("envSelect").value);
+  $("envHint").textContent = host ? "Paste any link of the API; only its host is kept." : "Not a URL. Paste the API's address, e.g. a link to any of its requests.";
+  $("envHint").className = `mt-1 text-[11px] ${host ? "text-slate-500" : "text-rose-600"}`;
+  if (host) $("envSelect").value = backendUrl(host);
+  return host;
+}
+$("envSelect").addEventListener("change", readBackendInput);
+
 async function rawApi(path, { method = "GET", params, body, noAuth } = {}) {
+  if (!state.env) throw new ApiError("Enter the backend URL first.", { status: 0 });
   const url = new URL(`/api/${state.env}/${path}`, PROXY_ORIGIN);
   for (const [k, v] of Object.entries(params || {})) url.searchParams.set(k, v);
   const started = performance.now();
@@ -639,12 +660,11 @@ function renderConnection(forceOpen = false) {
   $("connForm").classList.toggle("hidden", !open);
   $("connSummary").classList.toggle("hidden", open);
   $("connToggle").textContent = open ? (has ? "Close" : "") : "Edit";
-  $("envSelect").value = state.env;
+  $("envSelect").value = state.env ? backendUrl(state.env) : "";
   $("tokenInput").value = state.token;
   if (auth.expired) auth.tab = "otp";
   renderAuthTab();
   $("tokenLabel").textContent = auth.refresh ? `Signed in · ${auth.phone}` : "Token set";
-  $("envBadge").textContent = state.env;
   const t = state.token.trim();
   const claims = decodeJwt(t);
   let meta = t ? `${t.slice(0, 10)}…${t.slice(-6)}` : "";
@@ -727,8 +747,10 @@ function setOtpMsg(text, bad) {
 $("otpSend").onclick = async () => {
   const phone = $("phoneInput").value.replace(/\D/g, "");
   if (!/^05\d{8}$/.test(phone)) return setOtpMsg("Enter a mobile number: 05 and eight digits.", true);
-  auth.envChanged ||= $("envSelect").value !== state.env;
-  state.env = $("envSelect").value; LS.set("env", state.env);
+  const host = readBackendInput();
+  if (!host) return setOtpMsg("Enter the backend URL first.", true);
+  auth.envChanged ||= host !== state.env;
+  state.env = host; LS.set("backend", host);
   auth.phone = phone; LS.set("phone", phone);
   $("otpSend").disabled = true; setOtpMsg("Sending…");
   try {
@@ -785,12 +807,14 @@ $("connToggle").onclick = () => {
   renderConnection(formHidden);
 };
 $("tokenSave").onclick = () => {
-  const envChanged = $("envSelect").value !== state.env;
+  const host = readBackendInput();
+  if (!host) return;
+  const envChanged = host !== state.env;
   state.token = $("tokenInput").value.replace(/^Bearer\s+/i, "").trim();
   auth.refresh = ""; LS.set("refresh", ""); auth.expired = false; clearTimeout(refreshTimer);
-  state.env = $("envSelect").value;
+  state.env = host;
   LS.set("token", state.token);
-  LS.set("env", state.env);
+  LS.set("backend", state.env);
   renderConnection();
   if (envChanged) { state.cities = []; state.cityId = null; renderCityInput(); renderMapCities(); }
   if (state.token && !state.cities.length) loadData();
@@ -957,7 +981,7 @@ async function loadData() {
     });
     state.cityById = new Map(state.cities.map((c) => [c.id, c]));
     state.categories = cats.error ? [] : (cats.data?.data || []).map((c) => ({ id: c.id, title: c.title }));
-    $("dataStamp").textContent = `${state.env} · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    $("dataStamp").textContent = `${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
     if (state.cityId && !state.cityById.has(state.cityId)) state.cityId = null;
     renderDataStats();
     renderCategories();

@@ -1,4 +1,4 @@
-// QA City Test: serves index.html and forwards /api/<env>/<path> to the
+// QA City Test: serves index.html and forwards /api/<host>/<path> to the
 // tickets API. The API answers a browser preflight only for the tickets
 // site's own origin, so a page on localhost can't call it directly.
 //
@@ -13,11 +13,10 @@ import { fileURLToPath } from "node:url";
 const PORT = Number(process.env.PORT) || 5178;
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-// Only these hosts are reachable: this is not an open proxy.
-const ENVS = {
-  preprod: "https://tickets-api.preprod-mvlm.com/api/",
-  production: "https://tickets-api.mevalim.co.il/api/",
-};
+// The page names the API host in the path: /api/<host>/<path> goes to
+// https://<host>/api/<path>. No host is written here; the user types it.
+// The server listens on this computer only.
+const HOST_PATTERN = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?$/i;
 
 const FORWARD_HEADERS = ["authorization", "content-type", "accept", "token"];
 
@@ -42,13 +41,13 @@ async function proxy(req, res, url) {
     res.end();
     return;
   }
-  const [, , env, ...rest] = url.pathname.split("/");
-  const base = ENVS[env];
-  if (!base) {
+  const [, , host, ...rest] = url.pathname.split("/");
+  if (!HOST_PATTERN.test(host || "")) {
     res.writeHead(400, { ...CORS, "content-type": "application/json" });
-    res.end(JSON.stringify({ error: `Unknown env "${env}"` }));
+    res.end(JSON.stringify({ error: "Not an API host" }));
     return;
   }
+  const base = `https://${host}/api/`;
   const target = base + rest.join("/") + url.search;
   const headers = {};
   for (const name of FORWARD_HEADERS) {
@@ -117,6 +116,6 @@ createServer(async (req, res) => {
   }
   res.writeHead(404);
   res.end();
-}).listen(PORT, () => {
+}).listen(PORT, "127.0.0.1", () => {
   console.log(`QA City Test on http://localhost:${PORT}`);
 });
