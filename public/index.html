@@ -1938,7 +1938,7 @@ function renderTab() {
         </div>
         <div class="relative">
           <button data-copy="${i}" class="absolute right-2 top-2 rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:bg-white/20">Copy body</button>
-          <pre class="scroll-thin overflow-x-auto rounded-xl bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100">${esc(JSON.stringify(q.body, null, 2))}</pre>
+          <pre class="scroll-thin overflow-x-auto rounded-xl bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100">${jsonHtml(q.body)}</pre>
         </div>
         <details class="mt-2">
           <summary class="cursor-pointer text-xs font-semibold text-indigo-600">Response</summary>
@@ -1980,6 +1980,20 @@ $("evModal").addEventListener("click", (e) => {
   }
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("evModal").classList.contains("hidden")) closeEventModal(); });
+
+// Pretty JSON with colors: keys, strings, numbers, booleans and null.
+// The text stays the same, so a copy of textContent is the plain JSON.
+function jsonHtml(value) {
+  const text = JSON.stringify(value, null, 2) ?? "null";
+  return esc(text).replace(
+    /(&quot;(?:\\.|[^&\\]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false)\b|\bnull\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g,
+    (m, str, colon, bool) => {
+      if (str) return colon ? `<span class="text-sky-300">${str}</span>${colon}` : `<span class="text-emerald-300">${str}</span>`;
+      if (bool) return `<span class="text-violet-300">${m}</span>`;
+      if (m === "null") return `<span class="text-slate-500">${m}</span>`;
+      return `<span class="text-amber-300">${m}</span>`;
+    });
+}
 
 function kv(label, value, { mono = false, he = false } = {}) {
   if (value === undefined || value === null || value === "") return "";
@@ -2041,7 +2055,7 @@ function renderEventModal(ev, single, state_) {
       ${locationHtml(singleLoc, listing)}
     </div>`;
   $("evRawLabel").textContent = state_;
-  $("evRaw").textContent = JSON.stringify(single ?? ev.raw ?? null, null, 2);
+  $("evRaw").innerHTML = jsonHtml(single ?? ev.raw ?? null);
 }
 
 async function openEventModal(key) {
