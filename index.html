@@ -108,8 +108,8 @@
         <div id="connForm" class="space-y-3 px-4 pb-4">
           <div>
             <label class="label" for="envSelect">Backend URL</label>
-            <input id="envSelect" class="field font-mono text-xs" spellcheck="false" autocomplete="off" placeholder="https://your-api-host/api/" />
-            <p id="envHint" class="mt-1 text-[11px] text-slate-500">Paste any link of the API; only its host is kept.</p>
+            <input id="envSelect" class="field font-mono text-xs" spellcheck="false" autocomplete="off" placeholder="https://your-api-host.com" />
+            <p id="envHint" class="mt-1 text-[11px] text-slate-500">The API's address, e.g. https://tickets-api.example.com. Paths are dropped.</p>
           </div>
           <div class="seg" id="authSeg">
             <button data-tab="otp">Phone + code</button>
@@ -580,8 +580,8 @@ async function api(path, opts = {}) {
 }
 
 // The backend is whatever the user typed: any link of the API works, and
-// only its host is kept ("tickets-api.example.com/api/v3/x?y" becomes the
-// host "tickets-api.example.com", called as https://<host>/api/).
+// only its host is kept ("tickets-api.example.com/api/v3/x?y" becomes
+// "tickets-api.example.com"); the proxy adds "/api/" when it calls it.
 function normalizeBackend(input) {
   let text = String(input || "").trim();
   if (!text) return null;
@@ -591,10 +591,11 @@ function normalizeBackend(input) {
     return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?$/.test(host) ? host : null;
   } catch { return null; }
 }
-function backendUrl(host) { return `https://${host}/api/`; }
+// Shown in the field as the bare address; "/api/" is added by the proxy.
+function backendUrl(host) { return `https://${host}`; }
 function readBackendInput() {
   const host = normalizeBackend($("envSelect").value);
-  $("envHint").textContent = host ? "Paste any link of the API; only its host is kept." : "Not a URL. Paste the API's address, e.g. a link to any of its requests.";
+  $("envHint").textContent = host ? "The API's address, e.g. https://tickets-api.example.com. Paths are dropped." : "Not a URL. Paste the API's address, e.g. a link to any of its requests.";
   $("envHint").className = `mt-1 text-[11px] ${host ? "text-slate-500" : "text-rose-600"}`;
   if (host) $("envSelect").value = backendUrl(host);
   return host;
