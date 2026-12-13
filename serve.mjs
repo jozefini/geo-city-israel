@@ -32,6 +32,8 @@ const CORS = {
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-headers": "authorization, content-type, accept, token",
   "access-control-expose-headers": "x-upstream-url, x-upstream-ms",
+  // Chrome asks before a public page (GitHub Pages) may call localhost.
+  "access-control-allow-private-network": "true",
 };
 
 async function proxy(req, res, url) {

@@ -567,7 +567,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 // envelope { status: "ok" | "fail", response }.
 // ═══════════════════════════════════════════════════════════════════════════
 // Opened from disk, the page still talks to the local proxy.
-const PROXY_ORIGIN = location.protocol === "file:" ? "http://localhost:5178" : location.origin;
+// Any copy that is not served by serve.mjs itself (a file, GitHub Pages)
+// sends its requests to the proxy running on this computer.
+const PROXY_ORIGIN = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : "http://localhost:5178";
 
 class ApiError extends Error {
   constructor(message, info) { super(message); this.info = info; }
