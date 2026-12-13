@@ -30,3 +30,11 @@ export function configuredBackends() {
     .filter((key) => backendBase(key))
     .map((key) => ({ key, label: BACKENDS[key].label }));
 }
+
+// The tickets site of a backend: its host with "-api" taken out
+// (tickets-api.example.com -> tickets.example.com).
+export function siteOrigin(key: string): string | null {
+  const base = backendBase(key);
+  if (!base) return null;
+  return `https://${new URL(base).host.replace("-api", "")}`;
+}

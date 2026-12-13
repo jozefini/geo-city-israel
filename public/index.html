@@ -43,6 +43,23 @@
     .switch[aria-checked="true"] { @apply bg-indigo-600; }
     .switch::after { content: ""; @apply absolute left-0.5 h-4 w-4 rounded-full bg-white shadow transition; }
     .switch[aria-checked="true"]::after { @apply translate-x-4; }
+    .v2-h { @apply flex items-center gap-2.5 text-[13px] font-semibold text-slate-800; }
+    .v2-ic { @apply grid h-7 w-7 shrink-0 place-items-center rounded-lg; }
+    .v2-ic svg { @apply h-4 w-4; }
+    .v2-opt { @apply flex flex-col items-start gap-0.5 rounded-xl bg-white px-3 py-2 text-left text-[13px] font-semibold text-slate-700 ring-1 ring-inset ring-slate-200 transition hover:ring-indigo-300; }
+    .v2-opt[aria-pressed="true"] { @apply bg-indigo-50 text-indigo-900 ring-2 ring-indigo-500; }
+    .v2-opt-sub { @apply font-mono text-[10.5px] font-medium text-slate-400; }
+    .v2-opt[aria-pressed="true"] .v2-opt-sub { @apply text-indigo-500; }
+    .v2-help > summary { @apply cursor-pointer select-none list-none text-[11px] font-semibold text-slate-400 hover:text-slate-600; }
+    .v2-help > summary::-webkit-details-marker { display: none; }
+    .v2-help > summary::before { content: "ⓘ "; }
+    .v2-help > div { @apply mt-1.5 rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-snug text-slate-500; }
+    .v2-cat { @apply relative flex flex-col items-center gap-1 rounded-xl px-1 pb-1.5 pt-2 text-center ring-1 ring-inset ring-slate-200 transition hover:ring-indigo-300; }
+    .v2-cat[aria-pressed="true"] { @apply bg-indigo-50 ring-2 ring-indigo-500; }
+    .v2-cat img { @apply h-9 w-9 rounded-full bg-slate-50 p-1.5; }
+    .v2-cat[aria-pressed="true"] img { @apply bg-white; }
+    .v2-cat span { @apply line-clamp-2 text-[11px] font-medium leading-tight text-slate-600; }
+    .v2-cat[aria-pressed="true"] span { @apply font-semibold text-indigo-900; }
   }
   .he { font-family: "Heebo", "Inter", sans-serif; }
   .scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -63,6 +80,7 @@
   @keyframes ring { from { transform: scale(1); opacity: 0.8; } to { transform: scale(3.2); opacity: 0; } }
   .bar-anim { background-size: 200% 100%; animation: shimmer 1.2s linear infinite; background-image: linear-gradient(90deg, #6366f1 0%, #a5b4fc 50%, #6366f1 100%); }
   @keyframes shimmer { from { background-position: 200% 0; } to { background-position: 0 0; } }
+.jt[open] > summary .jt-closed { display: none; } .jt > summary { list-style: none; } .jt > summary::-webkit-details-marker { display: none; } .jt > summary::before { content: "▸"; display: inline-block; width: 1rem; margin-left: -1rem; color: #64748b; } .jt[open] > summary::before { content: "▾"; }
 </style>
 </head>
 <body class="h-screen overflow-hidden bg-slate-100 font-sans text-slate-800 antialiased">
@@ -73,45 +91,38 @@
 
 <div class="grid h-full grid-cols-[380px_minmax(0,1fr)_440px] gap-3 p-3">
 
-  <!-- ─── Left: connection, city, filters ─────────────────────────────── -->
-  <aside class="flex min-h-0 flex-col gap-3">
-    <div class="flex items-center gap-3 px-1 pt-1">
-      <div class="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/30">
-        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-      </div>
-      <div>
-        <h1 class="text-base font-bold tracking-tight text-slate-900">QA City Test</h1>
-        <p class="text-xs text-slate-500">v3/customer/public/events · city filter</p>
-      </div>
-    </div>
-
-    <div class="scroll-thin -mr-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
-
-      <!-- Connection -->
-      <section class="card" id="connCard">
-        <div class="card-h">
-          <span>Connection</span>
-          <button id="connToggle" class="btn-link normal-case tracking-normal">Edit</button>
+  <!-- ─── Left: connection, city, filters ────────────────── -->
+  <aside class="flex min-h-0 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <!-- Brand + connection -->
+    <div class="border-b border-slate-100 px-4 pb-3 pt-4">
+      <div class="flex items-center gap-3">
+        <div class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/30">
+          <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
         </div>
-        <div id="connSummary" class="hidden px-4 pb-3.5">
-          <div class="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-inset ring-slate-200">
-            <span id="tokenDot" class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500 ring-4 ring-emerald-500/15"></span>
+        <div class="min-w-0 flex-1">
+          <h1 class="text-[15px] font-bold leading-tight tracking-tight text-slate-900">QA City Test</h1>
+          <p class="truncate font-mono text-[10.5px] text-slate-400">v3/customer/public/events</p>
+        </div>
+      </div>
+
+      <section id="connCard" class="mt-3">
+        <div id="connSummary" class="hidden">
+          <div class="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-inset ring-slate-200">
+            <span id="tokenDot" class="h-2 w-2 shrink-0 rounded-full bg-emerald-500 ring-4 ring-emerald-500/15"></span>
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                
-                <span id="tokenLabel">Token set</span>
-              </div>
-              <div id="tokenMeta" class="truncate font-mono text-[11px] text-slate-500"></div>
+              <div id="tokenLabel" class="truncate text-[13px] font-semibold text-slate-800">Token set</div>
+              <div id="tokenMeta" class="truncate font-mono text-[10.5px] text-slate-500"></div>
             </div>
+            <button id="connToggle" class="rounded-lg px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50">Edit</button>
           </div>
         </div>
-        <div id="connForm" class="space-y-3 px-4 pb-4">
+        <div id="connForm" class="space-y-3 rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
           <div>
             <label class="label" for="envSelect">Backend</label>
-            <select id="envSelect" class="field"></select>
+            <select id="envSelect" class="field bg-white"></select>
             <p id="envHint" class="mt-1 text-[11px] text-slate-500">Set by the deployment. The address stays on the server.</p>
           </div>
-          <div class="seg" id="authSeg">
+          <div class="seg bg-slate-200/60" id="authSeg">
             <button data-tab="otp">Phone + code</button>
             <button data-tab="token">Access token</button>
           </div>
@@ -122,13 +133,13 @@
             <div>
               <label class="label" for="phoneInput">Phone</label>
               <div class="flex gap-2">
-                <input id="phoneInput" inputmode="tel" class="field font-mono" placeholder="05XXXXXXXX" />
-                <button id="otpSend" class="btn-ghost shrink-0">Send code</button>
+                <input id="phoneInput" inputmode="tel" class="field bg-white font-mono" placeholder="05XXXXXXXX" />
+                <button id="otpSend" class="btn-ghost shrink-0 bg-white ring-1 ring-inset ring-slate-200">Send code</button>
               </div>
             </div>
             <div id="codeRow" class="hidden">
               <label class="label" for="codeInput">Code</label>
-              <input id="codeInput" inputmode="numeric" autocomplete="one-time-code" class="field font-mono tracking-[0.3em]" placeholder="1234" />
+              <input id="codeInput" inputmode="numeric" autocomplete="one-time-code" class="field bg-white font-mono tracking-[0.3em]" placeholder="1234" />
             </div>
             <button id="otpVerify" class="btn-primary hidden w-full">Verify</button>
             <p id="otpMsg" class="text-[11px] text-slate-500"></p>
@@ -136,7 +147,7 @@
           <div id="tokenPane" class="hidden space-y-3">
             <div>
               <label class="label" for="tokenInput">Access token</label>
-              <textarea id="tokenInput" rows="3" spellcheck="false" class="field resize-none font-mono text-xs" placeholder="Paste the customer's access token (Bearer)"></textarea>
+              <textarea id="tokenInput" rows="3" spellcheck="false" class="field resize-none bg-white font-mono text-xs" placeholder="Paste the customer's access token (Bearer)"></textarea>
             </div>
             <div class="flex items-center gap-2">
               <button id="tokenSave" class="btn-primary flex-1">Save &amp; close</button>
@@ -146,137 +157,153 @@
         </div>
       </section>
 
-      <!-- Data -->
-      <section class="card">
-        <div class="card-h"><span>Data</span><span id="dataStamp" class="normal-case tracking-normal text-slate-400"></span></div>
-        <div class="space-y-3 px-4 pb-4">
-          <div id="loadBtn" class="rounded-xl bg-slate-50 px-3 py-2 text-center text-xs font-semibold text-slate-500 ring-1 ring-inset ring-slate-200">Waiting for a connection</div>
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="rounded-xl bg-slate-50 py-2 ring-1 ring-inset ring-slate-200">
-              <div id="statCities" class="text-lg font-bold text-slate-900">·</div>
-              <div class="text-[11px] text-slate-500">cities</div>
-            </div>
-            <div class="rounded-xl bg-slate-50 py-2 ring-1 ring-inset ring-slate-200">
-              <div id="statPlaced" class="text-lg font-bold text-emerald-600">·</div>
-              <div class="text-[11px] text-slate-500">on the map</div>
-            </div>
-            <div class="rounded-xl bg-slate-50 py-2 ring-1 ring-inset ring-slate-200">
-              <div id="statCats" class="text-lg font-bold text-slate-900">·</div>
-              <div class="text-[11px] text-slate-500">categories</div>
-            </div>
-          </div>
-          <div id="geoProgress" class="hidden">
-            <div class="mb-1 flex justify-between text-[11px] text-slate-500"><span id="geoProgressText">Placing cities…</span><span id="geoProgressCount"></span></div>
-            <div class="h-1.5 overflow-hidden rounded-full bg-slate-100"><div id="geoProgressBar" class="bar-anim h-full rounded-full" style="width:0%"></div></div>
-          </div>
-          <button id="unplacedBtn" class="hidden w-full text-left text-xs text-amber-700 hover:underline"></button>
-        </div>
-      </section>
+      <!-- Data strip -->
+      <div class="mt-2.5 flex items-center gap-3 text-[11px] text-slate-500">
+        <span class="inline-flex items-center gap-1"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1"/></svg><b id="statCities" class="font-semibold text-slate-800">·</b> cities</span>
+        <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span><b id="statPlaced" class="font-semibold text-emerald-600">·</b> placed</span>
+        <span class="inline-flex items-center gap-1"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><b id="statCats" class="font-semibold text-slate-800">·</b> categories</span>
+        <span id="dataStamp" class="ml-auto text-slate-400"></span>
+      </div>
+      <div id="loadBtn" class="mt-2 rounded-lg bg-slate-50 px-3 py-1.5 text-center text-[11px] font-semibold text-slate-500 ring-1 ring-inset ring-slate-200">Waiting for a connection</div>
+      <div id="geoProgress" class="mt-2 hidden">
+        <div class="mb-1 flex justify-between text-[11px] text-slate-500"><span id="geoProgressText">Placing cities…</span><span id="geoProgressCount"></span></div>
+        <div class="h-1 overflow-hidden rounded-full bg-slate-100"><div id="geoProgressBar" class="bar-anim h-full rounded-full" style="width:0%"></div></div>
+      </div>
+      <button id="unplacedBtn" class="mt-1.5 hidden w-full text-left text-[11px] text-amber-700 hover:underline"></button>
+    </div>
 
-      <!-- City -->
-      <section class="card">
-        <div class="card-h"><span>Location</span><span id="cityIdBadge" class="font-mono normal-case tracking-normal text-slate-400"></span></div>
-        <div class="px-4 pb-3">
-          <div class="seg" id="locSeg">
-            <button data-v="city">City</button>
-            <button data-v="gps">Fake GPS</button>
-          </div>
+    <div class="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto">
+
+      <!-- Location -->
+      <section class="border-b border-slate-100 px-4 py-4">
+        <div class="v2-h">
+          <span class="v2-ic bg-indigo-50 text-indigo-600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
+          <span class="flex-1">Location</span>
+          <span id="cityIdBadge" class="font-mono text-[11px] font-medium text-slate-400"></span>
         </div>
-        <div id="gpsPane" class="hidden space-y-3 px-4 pb-4">
+        <div class="seg mt-3" id="locSeg">
+          <button data-v="city" class="inline-flex items-center justify-center gap-1.5"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M10 21v-5h4v5"/></svg>City</button>
+          <button data-v="gps" class="inline-flex items-center justify-center gap-1.5"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Fake GPS</button>
+        </div>
+
+        <div id="gpsPane" class="mt-3 hidden space-y-2.5">
           <div id="gpsPoint" class="rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-inset ring-slate-200"></div>
-          <div class="space-y-1 text-[11px] leading-snug text-slate-500">
-            <p><b class="text-slate-700">Click anywhere on the map</b> to drop the pin. Once it is down, drag it to move it, or Clear it to drop a new one. It stands for the phone's GPS fix.</p>
-            <p>Sent like the app's <span class="he">סביבך</span> mode: <span class="font-mono">coordinates {lat, lng}</span>, with no <span class="font-mono">city</span> and no <span class="font-mono">city_scope</span>. The backend answers every venue within <b>30 km</b> of the point (<span class="font-mono">DEFAULT_RADIUS_KM</span>, the client can't change it), each with its <span class="font-mono">distance_km</span>.</p>
-          </div>
+          <details class="v2-help">
+            <summary>How Fake GPS is sent</summary>
+            <div class="space-y-1">
+              <p><b class="text-slate-700">Click anywhere on the map</b> to drop the pin. Drag it to move it, or Clear it to drop a new one. It stands for the phone's GPS fix.</p>
+              <p>Sent like the app's <span class="he">סביבך</span> mode: <span class="font-mono">coordinates {lat, lng}</span>, no <span class="font-mono">city</span>, no <span class="font-mono">city_scope</span>. The backend answers every venue within <b>30 km</b> (<span class="font-mono">DEFAULT_RADIUS_KM</span>), each with its <span class="font-mono">distance_km</span>.</p>
+            </div>
+          </details>
         </div>
-        <div id="cityPane" class="space-y-3 px-4 pb-4">
+
+        <div id="cityPane" class="mt-3 space-y-3">
           <div class="relative" id="combo">
             <div class="relative">
               <svg viewBox="0 0 24 24" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input id="cityInput" class="field pl-9 pr-9 he" placeholder="Load cities first" disabled autocomplete="off" dir="auto" />
+              <input id="cityInput" class="field he py-2.5 pl-9 pr-9 text-[15px] font-medium" placeholder="Load cities first" disabled autocomplete="off" dir="auto" />
               <button id="cityClear" class="absolute right-2 top-1/2 hidden h-6 w-6 -translate-y-1/2 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-700" title="Clear">✕</button>
             </div>
             <ul id="cityList" class="scroll-thin absolute inset-x-0 top-full z-[1000] mt-1.5 hidden max-h-80 overflow-y-auto rounded-xl bg-white p-1 shadow-xl ring-1 ring-slate-200"></ul>
           </div>
-          <div>
-            <span class="label">Scope · <span class="font-mono">city_scope</span></span>
-            <div class="seg" id="scopeSeg">
-              <button data-v="around" class="he">גם בסביבה · around</button>
-              <button data-v="only" class="he">רק בעיר · only</button>
-            </div>
-            <div class="mt-2 space-y-1 text-[11px] leading-snug text-slate-500">
-              <p><b class="text-slate-700">only</b>: venues whose city is this city. No radius.</p>
-              <p><b class="text-slate-700">around</b>: those, plus every venue within <b>30 km</b> (<span class="font-mono">DEFAULT_RADIUS_KM</span>) of the city's point. The backend takes that point as the median of the city's own venues, and sends <span class="font-mono">distance_km</span> on each row the radius found. A city with no venue coordinates is answered as <b>only</b>.</p>
-            </div>
+          <div id="scopeSeg" class="grid grid-cols-2 gap-2">
+            <button data-v="around" class="v2-opt">
+              <span class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg><span class="he">גם בסביבה</span></span>
+              <span class="v2-opt-sub">around · city + 30 km</span>
+            </button>
+            <button data-v="only" class="v2-opt">
+              <span class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg><span class="he">רק בעיר</span></span>
+              <span class="v2-opt-sub">only · this city</span>
+            </button>
           </div>
+          <details class="v2-help">
+            <summary>How <span class="font-mono">city_scope</span> works</summary>
+            <div class="space-y-1">
+              <p><b class="text-slate-700">only</b>: venues whose city is this city. No radius.</p>
+              <p><b class="text-slate-700">around</b>: those, plus every venue within <b>30 km</b> of the city's point (the median of its own venues), each with <span class="font-mono">distance_km</span>. A city with no venue coordinates is answered as <b>only</b>.</p>
+            </div>
+          </details>
         </div>
       </section>
 
-      <!-- Filters -->
-      <section class="card">
-        <div class="card-h"><span>Filters</span><button id="resetFilters" class="btn-link normal-case tracking-normal">Reset</button></div>
-        <div class="space-y-4 px-4 pb-4">
-          <div>
-            <span class="label">Dates</span>
-            <div class="seg" id="dateSeg">
-              <button data-v="all">All</button>
-              <button data-v="today">Today</button>
-              <button data-v="tomorrow">Tmrw</button>
-              <button data-v="weekend">Weekend</button>
-              <button data-v="custom">Custom</button>
-            </div>
-            <div id="customDates" class="mt-2 hidden grid-cols-2 gap-2">
-              <input type="date" id="dateFrom" class="field" />
-              <input type="date" id="dateTo" class="field" />
-            </div>
-            <div id="dateResolved" class="mt-1.5 font-mono text-[11px] text-slate-400"></div>
-          </div>
+      <!-- When + order -->
+      <section class="border-b border-slate-100 px-4 py-4">
+        <div class="v2-h">
+          <span class="v2-ic bg-sky-50 text-sky-600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+          <span class="flex-1">Dates</span>
+          <button id="resetFilters" class="text-xs font-semibold text-indigo-600 hover:text-indigo-500">Reset filters</button>
+        </div>
+        <div class="seg mt-3" id="dateSeg">
+          <button data-v="all">All</button>
+          <button data-v="today">Today</button>
+          <button data-v="tomorrow">Tmrw</button>
+          <button data-v="weekend">Weekend</button>
+          <button data-v="custom">Custom</button>
+        </div>
+        <div id="customDates" class="mt-2 hidden grid-cols-2 gap-2">
+          <input type="date" id="dateFrom" class="field" />
+          <input type="date" id="dateTo" class="field" />
+        </div>
+        <div id="dateResolved" class="mt-1.5 font-mono text-[11px] text-slate-400"></div>
 
-          <div>
-            <label class="label" for="sortSelect">Sort · <span class="font-mono">sort_by</span></label>
-            <select id="sortSelect" class="field">
-              <option value="recommended">הכי רלוונטי · recommended</option>
-              <option value="startTime">תאריך · startTime</option>
-              <option value="price">מחיר · price</option>
-              <option value="distance">הכי קרוב · distance (city point)</option>
-            </select>
-          </div>
+        <div class="v2-h mt-5">
+          <span class="v2-ic bg-violet-50 text-violet-600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></span>
+          <span class="flex-1">Sort</span>
+          <span class="font-mono text-[11px] font-medium text-slate-400">sort_by</span>
+        </div>
+        <select id="sortSelect" class="hidden">
+          <option value="recommended">recommended</option>
+          <option value="startTime">startTime</option>
+          <option value="price">price</option>
+          <option value="distance">distance</option>
+        </select>
+        <div id="sortTiles" class="mt-3 grid grid-cols-2 gap-2">
+          <button data-v="recommended" class="v2-opt"><span class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span class="he">הכי רלוונטי</span></span><span class="v2-opt-sub">recommended</span></button>
+          <button data-v="startTime" class="v2-opt"><span class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="he">תאריך</span></span><span class="v2-opt-sub">startTime</span></button>
+          <button data-v="price" class="v2-opt"><span class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></svg><span class="he">מחיר</span></span><span class="v2-opt-sub">price</span></button>
+          <button data-v="distance" class="v2-opt"><span class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 21 3l-8 18-2-8z"/></svg><span class="he">הכי קרוב</span></span><span class="v2-opt-sub">distance · city point</span></button>
+        </div>
+      </section>
 
-          <div>
-            <div class="mb-1.5 flex items-center justify-between">
-              <span class="label mb-0">Categories <span id="catCount" class="text-slate-400"></span></span>
-              <button id="catClear" class="btn-link hidden">Clear</button>
-            </div>
-            <div id="catChips" class="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto scroll-thin">
-              <span class="text-xs text-slate-400">Load data to pick categories.</span>
-            </div>
-          </div>
+      <!-- Categories -->
+      <section class="border-b border-slate-100 px-4 py-4">
+        <div class="v2-h">
+          <span class="v2-ic bg-amber-50 text-amber-600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+          <span class="flex-1">Categories <span id="catCount" class="font-medium text-slate-400"></span></span>
+          <button id="catClear" class="hidden text-xs font-semibold text-indigo-600 hover:text-indigo-500">Clear</button>
+        </div>
+        <div id="catChips" class="mt-3 grid grid-cols-4 gap-1.5" dir="rtl">
+          <span class="col-span-4 text-xs text-slate-400" dir="ltr">Load data to pick categories.</span>
+        </div>
+      </section>
 
-          <div>
-            <span class="label">Statuses</span>
-            <div class="flex flex-wrap gap-1.5" id="statusChips"></div>
-          </div>
-
-          <div class="space-y-2.5">
-            <label class="flex items-center justify-between text-sm text-slate-700">
-              <span><span class="he">מבלים סטארס</span> only <span class="font-mono text-[11px] text-slate-400">with_stars: 1</span></span>
-              <button type="button" class="switch" id="starsSwitch" role="switch" aria-checked="false"></button>
-            </label>
-            <div class="flex items-center justify-between text-sm text-slate-700">
-              <span>Per page <span class="font-mono text-[11px] text-slate-400">per_page</span></span>
-              <input id="perPage" type="number" min="1" max="100" class="field w-20 py-1.5 text-center" />
-            </div>
+      <!-- More -->
+      <section class="px-4 py-4">
+        <div class="v2-h">
+          <span class="v2-ic bg-slate-100 text-slate-600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
+          <span class="flex-1">More</span>
+        </div>
+        <span class="label mt-3">Statuses</span>
+        <div class="flex flex-wrap gap-1.5" id="statusChips"></div>
+        <div class="mt-4 divide-y divide-slate-100 rounded-xl ring-1 ring-inset ring-slate-200">
+          <label class="flex items-center justify-between gap-3 px-3 py-2.5 text-sm text-slate-700">
+            <span class="flex items-center gap-2"><span class="grid h-6 w-6 place-items-center rounded-full bg-amber-100 text-[13px]">★</span><span><span class="he font-medium">מבלים סטארס</span> only<span class="block font-mono text-[10.5px] text-slate-400">with_stars: 1</span></span></span>
+            <button type="button" class="switch" id="starsSwitch" role="switch" aria-checked="false"></button>
+          </label>
+          <div class="flex items-center justify-between gap-3 px-3 py-2.5 text-sm text-slate-700">
+            <span>Per page<span class="block font-mono text-[10.5px] text-slate-400">per_page</span></span>
+            <input id="perPage" type="number" min="1" max="100" class="field w-20 py-1.5 text-center" />
           </div>
         </div>
       </section>
     </div>
 
-    <div class="card p-3">
+    <div class="border-t border-slate-100 bg-white/90 p-3 backdrop-blur">
       <button id="runBtn" class="btn-primary w-full py-3 text-[15px]" disabled>
         <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>
         Refetch
       </button>
-      <p id="runHint" class="mt-2 text-center text-[11px] text-slate-400">Fetches on every change · ⌘↵ to refetch</p>
+      <p id="runHint" class="mt-1.5 text-center text-[11px] text-slate-400">Fetches on every change · ⌘↵ to refetch</p>
     </div>
   </aside>
 
@@ -314,43 +341,59 @@
 
   <!-- ─── Right: results ──────────────────────────────────────────────── -->
   <section class="card flex min-h-0 flex-col overflow-hidden">
-    <div class="border-b border-slate-100 p-4">
+    <div class="border-b border-slate-100 px-4 pb-3 pt-3.5">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Results</div>
-          <div class="mt-1 flex items-baseline gap-2">
-            <span id="resCount" class="text-4xl font-bold tabular-nums tracking-tight text-slate-900"></span>
+          <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">Results</div>
+          <div class="mt-0.5 flex items-baseline gap-2">
+            <span id="resCount" class="text-3xl font-bold tabular-nums tracking-tight text-slate-900"></span>
             <span id="resCountLabel" class="text-sm text-slate-500">Not fetched yet. Pick a city or drop a GPS pin.</span>
           </div>
-          <div id="resQuery" class="mt-2 flex flex-wrap items-center gap-1.5"></div>
+          <div id="resQuery" class="mt-1.5 flex flex-wrap items-center gap-1"></div>
         </div>
         <div class="flex shrink-0 flex-col items-end gap-2">
           <div id="resStatus" class="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">Idle</div>
-          <div class="relative">
-            <button id="payloadBtn" class="hidden items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-indigo-600 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-50" aria-expanded="false">Payload <span class="text-[10px]">▾</span></button>
-            <div id="payloadDrop" class="absolute right-0 top-full z-[1500] mt-1.5 hidden w-[380px] rounded-xl bg-white p-3 shadow-xl ring-1 ring-slate-200">
-              <div class="mb-2 flex items-center justify-between gap-2">
-                <span id="payloadEndpoint" class="truncate font-mono text-[11px] text-slate-500"></span>
-                <button id="payloadCopy" class="shrink-0 rounded-md bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-500">Copy payload</button>
+          <div class="relative flex items-center gap-1.5">
+            <div>
+              <button id="responseBtn" class="hidden items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-indigo-600 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-50" aria-expanded="false">Response <span class="text-[10px]">▾</span></button>
+              <div id="responseDrop" class="absolute right-0 top-full z-[1500] mt-1.5 hidden w-[420px] rounded-xl bg-white p-3 shadow-xl ring-1 ring-slate-200">
+                <div class="mb-2 flex items-center justify-between gap-2">
+                  <span id="responseEndpoint" class="truncate font-mono text-[11px] text-slate-500"></span>
+                  <button id="responseCopy" class="shrink-0 rounded-md bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-500">Copy response</button>
+                </div>
+                <pre id="responsePre" dir="ltr" class="text-left whitespace-normal break-all scroll-thin max-h-[420px] overflow-auto rounded-lg bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100"></pre>
               </div>
-              <pre id="payloadPre" class="scroll-thin max-h-[320px] overflow-auto rounded-lg bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100"></pre>
+            </div>
+            <div>
+              <button id="payloadBtn" class="hidden items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-indigo-600 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-50" aria-expanded="false">Payload <span class="text-[10px]">▾</span></button>
+              <div id="payloadDrop" class="absolute right-0 top-full z-[1500] mt-1.5 hidden w-[380px] rounded-xl bg-white p-3 shadow-xl ring-1 ring-slate-200">
+                <div class="mb-2 flex items-center justify-between gap-2">
+                  <span id="payloadEndpoint" class="truncate font-mono text-[11px] text-slate-500"></span>
+                  <button id="payloadCopy" class="shrink-0 rounded-md bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-500">Copy payload</button>
+                </div>
+                <pre id="payloadPre" dir="ltr" class="text-left whitespace-normal break-all scroll-thin max-h-[420px] overflow-auto rounded-lg bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100"></pre>
+              </div>
             </div>
           </div>
         </div>
       </div>
-      <div id="resStats" class="mt-3 grid grid-cols-4 gap-2 text-center"></div>
-      <div id="resVerdict" class="mt-3 hidden"></div>
-      <div id="resPager" class="mt-3 hidden items-center justify-between gap-2 rounded-xl bg-slate-50 p-1.5 ring-1 ring-inset ring-slate-200">
-        <button id="pagePrev" class="btn-ghost px-3 py-1.5 text-xs disabled:opacity-40">‹ Previous</button>
-        <span id="pageLabel" class="text-xs font-semibold tabular-nums text-slate-600"></span>
-        <button id="pageNext" class="btn-ghost px-3 py-1.5 text-xs disabled:opacity-40">Next ›</button>
+      <div id="resCheck" class="mt-3 hidden overflow-hidden rounded-xl ring-1 ring-inset ring-slate-200">
+        <div id="resStats" class="px-3 py-2.5"></div>
+        <div id="resVerdict"></div>
       </div>
     </div>
-    <div class="flex gap-1 border-b border-slate-100 px-3 py-2" role="tablist" id="tabs">
-      <button class="tab" data-tab="events" aria-selected="true">Events</button>
-      <button class="tab" data-tab="cities" aria-selected="false">By city</button>
-      <button class="tab" data-tab="web" aria-selected="false">Web</button>
-      <button class="tab" data-tab="raw" aria-selected="false">Request</button>
+    <div class="flex items-center gap-1 border-b border-slate-100 px-3 py-2">
+      <div class="flex gap-1" role="tablist" id="tabs">
+        <button class="tab" data-tab="events" aria-selected="true">Events</button>
+        <button class="tab" data-tab="cities" aria-selected="false">By city</button>
+        <button class="tab" data-tab="web" aria-selected="false">Web</button>
+        <button class="tab" data-tab="raw" aria-selected="false">Request</button>
+      </div>
+      <div id="resPager" class="ml-auto hidden items-center gap-0.5 rounded-lg bg-slate-100 p-0.5">
+        <button id="pagePrev" class="grid h-6 w-6 place-items-center rounded-md text-sm font-bold text-slate-600 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent" title="Previous page">‹</button>
+        <span id="pageLabel" class="px-1.5 font-mono text-[11px] font-semibold tabular-nums text-slate-600"></span>
+        <button id="pageNext" class="grid h-6 w-6 place-items-center rounded-md text-sm font-bold text-slate-600 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent" title="Next page">›</button>
+      </div>
     </div>
     <div id="tabBody" class="scroll-thin min-h-0 flex-1 overflow-y-auto">
       <div class="grid h-full place-items-center p-8 text-center text-sm text-slate-400">
@@ -370,7 +413,7 @@ const OSM_PLACES = [["אילת",29.5569,34.9498],["יְרוּשָׁלַיִם",3
 <div id="evModal" class="fixed inset-0 z-[2000] hidden bg-slate-900/40 p-6 backdrop-blur-[2px]">
   <div class="mx-auto flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
     <div class="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-      <span class="text-sm font-semibold text-slate-700">Event</span>
+      <span class="flex items-center gap-3"><span class="text-sm font-semibold text-slate-700">Event</span><a id="evSiteLink" target="_blank" rel="noopener" class="hidden items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-xs font-semibold text-white shadow-sm hover:bg-indigo-500">Open on site<svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></span>
       <button data-close class="grid h-8 w-8 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">✕</button>
     </div>
     <div id="evScroll" class="scroll-thin overflow-y-auto p-5">
@@ -380,7 +423,7 @@ const OSM_PLACES = [["אילת",29.5569,34.9498],["יְרוּשָׁלַיִם",3
           <span id="evRawLabel" class="text-xs font-semibold text-slate-500"></span>
           <button data-copy-raw class="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-200">Copy</button>
         </div>
-        <pre id="evRaw" class="scroll-thin max-h-[420px] overflow-auto rounded-xl bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100"></pre>
+        <pre id="evRaw" dir="ltr" class="text-left whitespace-normal break-all scroll-thin max-h-[420px] overflow-auto rounded-xl bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100"></pre>
       </div>
     </div>
   </div>
@@ -992,7 +1035,7 @@ async function loadData() {
       return { id: Number(c.id), title, n: norm(title), coords: placed?.coords ?? null, source: placed?.source ?? null };
     });
     state.cityById = new Map(state.cities.map((c) => [c.id, c]));
-    state.categories = cats.error ? [] : (cats.data?.data || []).map((c) => ({ id: c.id, title: c.title }));
+    state.categories = cats.error ? [] : (cats.data?.data || []).map((c) => ({ id: c.id, title: c.title, icon: String(c.icon ?? c.slug ?? "").trim() }));
     $("dataStamp").textContent = `${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
     if (state.cityId && !state.cityById.has(state.cityId)) state.cityId = null;
     renderDataStats();
@@ -1066,18 +1109,45 @@ function openCombo() {
   comboIndex = Math.max(0, comboItems.findIndex((c) => c.id === state.cityId));
   if (!showAll) comboIndex = 0;
   const list = $("cityList");
-  list.innerHTML = comboItems.length
-    ? comboItems.map((c, i) => `
-      <li data-i="${i}" class="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm ${i === comboIndex ? "bg-indigo-50 text-indigo-900" : "text-slate-700 hover:bg-slate-50"}">
+  list.classList.remove("hidden");
+  list.scrollTop = 0;
+  scrollComboTo(comboIndex, "center");
+  paintCombo();
+}
+
+// The city list is windowed: about 1300 cities, and only the rows in view
+// (plus a few on each side) are in the DOM. Rows have one fixed height.
+const COMBO_ROW = 36, COMBO_OVERSCAN = 8;
+function paintCombo() {
+  const list = $("cityList");
+  if (!comboItems.length) { list.innerHTML = `<li class="px-3 py-3 text-center text-sm text-slate-400">No city matches</li>`; return; }
+  const view = list.clientHeight || 320;
+  const start = Math.max(0, Math.floor(list.scrollTop / COMBO_ROW) - COMBO_OVERSCAN);
+  const end = Math.min(comboItems.length, Math.ceil((list.scrollTop + view) / COMBO_ROW) + COMBO_OVERSCAN);
+  let rows = "";
+  for (let i = start; i < end; i++) {
+    const c = comboItems[i];
+    rows += `<div data-i="${i}" style="top:${i * COMBO_ROW}px;height:${COMBO_ROW}px" class="absolute inset-x-0 flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-sm ${i === comboIndex ? "bg-indigo-50 text-indigo-900" : "text-slate-700 hover:bg-slate-50"}">
         <span class="flex items-center gap-2 font-mono text-[11px] text-slate-400">
           <span class="h-1.5 w-1.5 rounded-full ${c.coords ? "bg-emerald-500" : "bg-amber-400"}"></span>${c.id}
         </span>
         <span class="he flex-1 truncate text-right font-medium" dir="rtl">${esc(c.title)}</span>
-      </li>`).join("")
-    : `<li class="px-3 py-3 text-center text-sm text-slate-400">No city matches</li>`;
-  list.classList.remove("hidden");
-  list.querySelector(`[data-i="${comboIndex}"]`)?.scrollIntoView({ block: "nearest" });
+      </div>`;
+  }
+  list.innerHTML = `<li class="relative" style="height:${comboItems.length * COMBO_ROW}px">${rows}</li>`;
 }
+function scrollComboTo(i, align = "nearest") {
+  const list = $("cityList");
+  const view = list.clientHeight || 320, top = i * COMBO_ROW;
+  if (align === "center") list.scrollTop = Math.max(0, top - view / 2 + COMBO_ROW / 2);
+  else if (top < list.scrollTop) list.scrollTop = top;
+  else if (top + COMBO_ROW > list.scrollTop + view) list.scrollTop = top + COMBO_ROW - view;
+}
+let comboFrame = 0;
+$("cityList").addEventListener("scroll", () => {
+  cancelAnimationFrame(comboFrame);
+  comboFrame = requestAnimationFrame(paintCombo);
+});
 function closeCombo() { $("cityList").classList.add("hidden"); renderCityInput(); }
 
 $("cityInput").addEventListener("focus", (e) => { e.target.select(); openCombo(); });
@@ -1087,10 +1157,8 @@ $("cityInput").addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault();
     comboIndex = Math.min(comboItems.length - 1, Math.max(0, comboIndex + (e.key === "ArrowDown" ? 1 : -1)));
-    [...$("cityList").children].forEach((li, i) => {
-      li.className = li.className.replace(/bg-indigo-50 text-indigo-900|text-slate-700 hover:bg-slate-50/, i === comboIndex ? "bg-indigo-50 text-indigo-900" : "text-slate-700 hover:bg-slate-50");
-    });
-    $("cityList").children[comboIndex]?.scrollIntoView({ block: "nearest" });
+    scrollComboTo(comboIndex);
+    paintCombo();
   } else if (e.key === "Enter") {
     e.preventDefault();
     const c = comboItems[comboIndex];
@@ -1152,7 +1220,15 @@ const paintStars = bindSwitch("starsSwitch", () => state.filters.withStars, (v) 
 $("perPage").value = state.filters.perPage;
 $("perPage").onchange = (e) => { state.filters.perPage = Math.max(1, Math.min(100, Number(e.target.value) || 12)); e.target.value = state.filters.perPage; saveFilters(); };
 $("sortSelect").value = state.filters.sortBy;
-$("sortSelect").onchange = (e) => { state.filters.sortBy = e.target.value; saveFilters(); };
+$("sortSelect").onchange = (e) => { state.filters.sortBy = e.target.value; saveFilters(); paintSort(); };
+function paintSort() { for (const b of $("sortTiles").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === state.filters.sortBy)); }
+$("sortTiles").onclick = (e) => {
+  const b = e.target.closest("[data-v]");
+  if (!b) return;
+  $("sortSelect").value = b.dataset.v;
+  $("sortSelect").dispatchEvent(new Event("change"));
+};
+paintSort();
 $("dateFrom").value = state.filters.dateFrom;
 $("dateTo").value = state.filters.dateTo;
 $("dateFrom").onchange = (e) => { state.filters.dateFrom = e.target.value; saveFilters(); renderDates(); };
@@ -1172,17 +1248,19 @@ $("statusChips").onclick = (e) => {
   saveFilters(); renderStatuses();
 };
 
+const CAT_ICONS = new Set(["standup","live","kids","theater","concert","dance","musical","exhibition","lecture","festival","opera","seniors","international","vacation","tribute","party","movies","circus","hanukkah","sylvester","general"]);
 function renderCategories() {
   const sel = new Set(state.filters.categories);
   $("catCount").textContent = sel.size ? `· ${sel.size} picked` : "";
   $("catClear").classList.toggle("hidden", !sel.size);
   if (!state.categories.length) {
-    $("catChips").innerHTML = `<span class="text-xs text-slate-400">${state.cities.length ? "No categories." : "Load data to pick categories."}</span>`;
+    $("catChips").innerHTML = `<span class="col-span-4 text-xs text-slate-400" dir="ltr">${state.cities.length ? "No categories." : "Load data to pick categories."}</span>`;
     return;
   }
   $("catChips").innerHTML = state.categories.map((c) => {
     const on = sel.has(c.id);
-    return `<button data-c="${c.id}" class="chip he ${on ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-600 ring-slate-200 hover:ring-indigo-300"}" dir="rtl">${esc(c.title)}</button>`;
+    const icon = CAT_ICONS.has(c.icon) ? c.icon : "general";
+    return `<button data-c="${c.id}" class="v2-cat he" aria-pressed="${on}" title="${esc(c.title)} · id ${c.id}"><img src="/categories/${icon}.svg" alt="" loading="lazy" /><span>${esc(c.title)}</span></button>`;
   }).join("");
 }
 $("catChips").onclick = (e) => {
@@ -1198,7 +1276,7 @@ $("resetFilters").onclick = () => {
   state.filters = { ...DEFAULT_FILTERS, scope: state.filters.scope };
   saveFilters();
   paintDates(); paintStars(); renderStatuses(); renderCategories(); renderDates();
-  $("sortSelect").value = state.filters.sortBy;
+  $("sortSelect").value = state.filters.sortBy; paintSort();
   $("perPage").value = state.filters.perPage;
 };
 
@@ -1278,12 +1356,21 @@ function renderLocMode() {
     ? `<div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-sm font-semibold text-slate-800">Pin dropped</div>
-          <div class="font-mono text-[11px] text-slate-500">${state.gps[0]}, ${state.gps[1]}${nearestCityText(state.gps)}</div>
+          <div class="font-mono text-[11px] text-slate-500">${state.gps[0]}, ${state.gps[1]}</div>
+          ${nearestCityText(state.gps)}
         </div>
         <button id="gpsClear" class="btn-ghost px-2.5 py-1 text-xs">Clear</button>
       </div>`
     : `<div class="text-sm font-semibold text-indigo-700">Pin mode: click the map to drop the pin.</div>`;
   const clear = $("gpsClear");
+  const toCity = $("gpsToCity");
+  if (toCity) toCity.onclick = () => {
+    const id = Number(toCity.dataset.city);
+    state.cityId = id;
+    LS.set("cityId", id);
+    renderCityInput();
+    setLocMode("city");
+  };
   if (clear) clear.onclick = () => { state.gps = null; LS.set("gps", null); renderLocMode(); renderSelection(); renderRunState(); };
   renderRunState();
 }
@@ -1295,7 +1382,14 @@ function nearestCityText(point) {
     const km = dist(point, c.coords);
     if (km < bestKm) { bestKm = km; best = c; }
   }
-  return best ? ` · near ${best.title} (${bestKm.toFixed(1)} km)` : "";
+  return best
+    ? `<div class="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-indigo-50 py-0.5 pl-2 pr-1 ring-1 ring-inset ring-indigo-200">
+        <span class="text-[10px] font-semibold uppercase tracking-wide text-indigo-400">Near</span>
+        <span class="he truncate text-xs font-semibold text-indigo-900" dir="rtl">${esc(best.title)}</span>
+        <span class="rounded-full bg-white px-1.5 font-mono text-[10px] font-semibold text-indigo-600">${bestKm.toFixed(1)} km</span>
+      </div>
+      <button id="gpsToCity" data-city="${best.id}" class="ml-1.5 mt-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold text-indigo-600 ring-1 ring-inset ring-indigo-200 hover:bg-indigo-50" title="Leave Fake GPS and pick this city">Use this city ›</button>`
+    : "";
 }
 
 for (const b of document.querySelectorAll("#locSeg button")) b.onclick = () => setLocMode(b.dataset.v);
@@ -1424,9 +1518,23 @@ async function renderSelection({ fly = false } = {}) {
     boundaryCache.set(city.id, geo);
   }
   if (seq !== selectionSeq || !geo) return;
-  const poly = L.geoJSON(geo, { style: { color: "#4f46e5", weight: 2, fillColor: "#6366f1", fillOpacity: 0.12 }, interactive: false }).addTo(selectionLayer);
-  poly.bringToBack();
-  if (fly && state.filters.scope === "only") map.flyToBounds(poly.getBounds(), { duration: 0.6, padding: [60, 60] });
+  // The boundary lands from a request, often while the map still flies to
+  // the city. The canvas renderer draws a path added mid-flight against the
+  // old view (a huge wrong shape until the flight ends), so wait for it.
+  whenMapIdle(() => {
+    if (seq !== selectionSeq) return;
+    const poly = L.geoJSON(geo, { style: { color: "#4f46e5", weight: 2, fillColor: "#6366f1", fillOpacity: 0.12 }, interactive: false }).addTo(selectionLayer);
+    poly.bringToBack();
+    if (fly && state.filters.scope === "only") map.flyToBounds(poly.getBounds(), { duration: 0.6, padding: [60, 60] });
+  });
+}
+
+let mapMoving = false;
+map.on("movestart", () => (mapMoving = true));
+map.on("moveend", () => (mapMoving = false));
+function whenMapIdle(fn) {
+  if (mapMoving || map._animatingZoom) map.once("moveend", fn);
+  else fn();
 }
 
 map.on("click", (e) => { if (state.locMode === "gps" && !state.gps) setGps([e.latlng.lat, e.latlng.lng]); });
@@ -1666,25 +1774,22 @@ function renderEventDots() {
   }
   for (const evs of groups.values()) {
     const pos = evs[0].place.coords;
-    if (evs.length === 1) {
-      const ev = evs[0];
-      const m = L.circleMarker(pos, { renderer: eventRenderer, pane: "events", radius: 6, weight: 1.5, color: "#fff", fillColor: VCOLOR[ev.v], fillOpacity: 0.95 });
-      m.bindPopup(eventCardHtml(ev), { maxWidth: 300, minWidth: 260 });
-      m.bindTooltip(groupListHtml([ev]), { direction: "top", offset: [0, -8], className: "event-tip", opacity: 1 });
-      m.on("popupopen", () => m.closeTooltip());
-      m.addTo(eventLayer);
-      eventMarkers.set(ev.key, { marker: m, open: () => m.openPopup() });
-      continue;
-    }
-    const m = L.marker(pos, { icon: groupIcon(evs), pane: "events", riseOnHover: true });
+    // A single event is a plain dot; several share a numbered one. Both open
+    // the same hover list, which stays open while the mouse is on it.
+    const m = evs.length === 1
+      ? L.circleMarker(pos, { renderer: eventRenderer, pane: "events", radius: 6, weight: 1.5, color: "#fff", fillColor: VCOLOR[evs[0].v], fillOpacity: 0.95 })
+      : L.marker(pos, { icon: groupIcon(evs), pane: "events", riseOnHover: true });
     const popup = L.popup({ maxWidth: 320, minWidth: 300, autoPan: false, className: "group-pop", closeButton: false });
     const showList = () => popup.setContent(groupListHtml(evs));
     const showCard = (key) => {
       const ev = evs.find((e) => e.key === key);
-      popup.setContent(`<button data-back class="mb-2 text-xs font-semibold text-indigo-600 hover:underline">‹ All ${evs.length} events here</button>${eventCardHtml(ev)}`);
+      popup.setContent(evs.length > 1 ? `<button data-back class="mb-2 text-xs font-semibold text-indigo-600 hover:underline">‹ All ${evs.length} events here</button>${eventCardHtml(ev)}` : eventCardHtml(ev));
     };
     m.bindPopup(popup);
     m.on("popupopen", () => {
+      // The Tailwind CDN writes a class's CSS only once it first appears, so
+      // the first open can be measured before its styles land: measure again.
+      requestAnimationFrame(() => popup.isOpen() && popup.update());
       const el = popup.getElement();
       el.onclick = (e) => {
         const row = e.target.closest("[data-ev]");
@@ -1740,12 +1845,12 @@ function groupListHtml(evs) {
       </span>
       ${thumbHtml(ev).replace("h-12 w-12", "h-9 w-9")}
     </button>`).join("");
-  return `<div class="w-[290px]">
+  return `<div style="width:300px">
     <div class="mb-1.5 flex items-center justify-between border-b border-slate-100 pb-1.5">
       <span class="text-xs font-semibold text-slate-500">${evs.length === 1 ? (kmText(evs[0]) || VLABEL[evs[0].v]) : `${evs.length} events`}</span>
       <span class="he text-[13px] font-bold text-slate-800" dir="rtl">${esc(where)}</span>
     </div>
-    <div class="scroll-thin -mx-1 max-h-[300px] overflow-y-auto px-1">${rows}</div>
+    <div class="scroll-thin -mx-1 overflow-y-auto px-1" style="max-height:300px">${rows}</div>
   </div>`;
 }
 
@@ -1805,7 +1910,7 @@ function renderPager() {
   $("resPager").classList.toggle("hidden", !r || r.error || pages <= 1);
   $("resPager").classList.toggle("flex", !!r && !r.error && pages > 1);
   if (!r) return;
-  $("pageLabel").textContent = `Page ${r.page} of ${pages}`;
+  $("pageLabel").textContent = `${r.page} / ${pages}`;
   $("pagePrev").disabled = running || r.page <= 1;
   $("pageNext").disabled = running || r.page >= pages;
 }
@@ -1839,26 +1944,35 @@ function renderResults() {
     : "";
   const counts = { in: 0, near: 0, out: 0, unknown: 0 };
   r.events.forEach((e) => counts[e.v]++);
-  $("resStats").className = `mt-3 grid ${city?.gps ? "grid-cols-3" : "grid-cols-4"} gap-2 text-center`;
-  $("resStats").innerHTML = r.error ? "" :
-    stat(r.events.length, `on page ${r.page} of ${r.pages || 1}`) +
-    (city?.gps ? "" : stat(counts.in, "in the city", "text-emerald-600")) +
-    stat(counts.near, city?.gps ? "within 30 km of the pin" : "other city ≤ 30 km", "text-sky-600") +
-    stat(counts.out + counts.unknown, "unexpected / ?", counts.out ? "text-rose-600" : "text-slate-400");
+  const total = r.events.length;
+  const parts = [
+    ...(city?.gps ? [] : [{ n: counts.in, label: "in the city", color: VCOLOR.in }]),
+    { n: counts.near, label: city?.gps ? "≤ 30 km of the pin" : "other city ≤ 30 km", color: VCOLOR.near },
+    { n: counts.out, label: "unexpected", color: VCOLOR.out },
+    { n: counts.unknown, label: "no place", color: VCOLOR.unknown },
+  ];
+  $("resStats").classList.toggle("hidden", !!r.error);
+  $("resStats").innerHTML = r.error ? "" : `
+    <div class="flex items-baseline justify-between gap-2 text-[11px]">
+      <span class="text-slate-500"><b class="font-semibold text-slate-800">${total}</b> on page ${r.page} of ${r.pages || 1}</span>
+      <span class="flex flex-wrap justify-end gap-x-2.5 gap-y-0.5">${parts.filter((p) => p.n || p.label !== "no place").map((p) => `<span class="inline-flex items-center gap-1 ${p.n ? "text-slate-600" : "text-slate-400"}"><span class="h-1.5 w-1.5 rounded-full" style="background:${p.color}"></span><b class="font-semibold tabular-nums">${p.n}</b> ${p.label}</span>`).join("")}</span>
+    </div>
+    <div class="mt-2 flex h-1.5 gap-px overflow-hidden rounded-full bg-slate-100">${total ? parts.filter((p) => p.n).map((p) => `<span style="width:${(p.n / total) * 100}%;background:${p.color}"></span>`).join("") : ""}</div>`;
 
   const box = $("resVerdict");
-  box.classList.remove("hidden");
+  const ICON_OK = `<svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
+  const ICON_BAD = `<svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="9.5" stroke-width="2"/></svg>`;
+  const line = (tone, icon, html) => `<div class="flex items-start gap-2 border-t px-3 py-2 text-[12.5px] leading-snug ${tone}">${icon}<div class="min-w-0">${html}</div></div>`;
   if (r.error) {
-    box.innerHTML = `<div class="rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700 ring-1 ring-inset ring-rose-200"><b>Failed.</b> ${esc(r.error)}</div>`;
-  } else if (!r.events.length) {
-    box.innerHTML = `<div class="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600 ring-1 ring-inset ring-slate-200">No events for this city and filters.</div>`;
+    box.innerHTML = line("border-rose-100 bg-rose-50 text-rose-700", ICON_BAD, `<b>Failed.</b> ${esc(r.error)}`).replace("border-t ", "");
+  } else if (!total) {
+    box.innerHTML = line("border-slate-100 bg-slate-50 text-slate-500", "", "No events for this city and filters.");
   } else if (counts.out) {
-    box.innerHTML = `<div class="rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700 ring-1 ring-inset ring-rose-200"><b>${counts.out} event${counts.out > 1 ? "s" : ""} outside the expected area</b> for <span class="he">${esc(city?.title)}</span> (${r.scope === "only" ? "a venue in another city" : "over 30 km from the city point"}).${r.scope === "around" ? " A distance marked est. is this page's guess; one in plain km is the backend's own distance_km." : ""}</div>`;
-  } else if (r.scope === "around" && counts.near === 0 && !r.events.some((e) => e.kmFromApi)) {
-    box.innerHTML = `<div class="rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-800 ring-1 ring-inset ring-amber-200">Around, yet only events of the city itself and no <span class="font-mono">distance_km</span> on any row. Either nothing else is within 30 km, or the backend holds no position for this city (its venues have no coordinates) and answered as <b>only</b>.</div>`;
+    box.innerHTML = line("border-rose-100 bg-rose-50 text-rose-700", ICON_BAD, `<b>${counts.out} outside the expected area</b> <span class="text-rose-600/80">· ${r.scope === "only" ? "venue in another city" : "over 30 km from the city point"}</span>${r.scope === "around" ? `<div class="mt-0.5 text-[11px] text-rose-600/70">km marked est. is this page's guess; plain km is the backend's distance_km.</div>` : ""}`);
   } else {
-    box.innerHTML = `<div class="rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700 ring-1 ring-inset ring-emerald-200">Every placed event is where the scope says it should be.${counts.unknown ? ` ${counts.unknown} could not be placed.` : ""}</div>`;
+    box.innerHTML = line("border-emerald-100 bg-emerald-50 text-emerald-700", ICON_OK, `<b class="font-semibold">All placed events are in scope</b>${counts.unknown ? ` <span class="text-emerald-600/80">· ${counts.unknown} not placed</span>` : ""}`);
   }
+  $("resCheck").classList.remove("hidden");
   renderPager();
   renderTab();
 }
@@ -1977,33 +2091,46 @@ $("tabBody").addEventListener("click", (e) => {
 // Payload drop: the body of the request behind the results, to copy into
 // Postman. It shows over the panel and takes no room; a click outside closes.
 // ═══════════════════════════════════════════════════════════════════════════
-function shownPayload() {
+function lastRequest() {
   const reqs = state.result?.requests || [];
-  return reqs.length ? reqs[reqs.length - 1].body : null;
+  return reqs.length ? reqs[reqs.length - 1] : null;
 }
+const DROPS = {
+  payload: { label: "payload", value: () => lastRequest()?.body ?? null },
+  response: { label: "response", value: () => lastRequest()?.info?.raw ?? null },
+};
 function renderPayloadBtn() {
-  const has = !!shownPayload();
-  $("payloadBtn").classList.toggle("hidden", !has);
-  $("payloadBtn").classList.toggle("inline-flex", has);
-  if (!has) closePayload();
+  for (const k of Object.keys(DROPS)) {
+    const has = DROPS[k].value() != null;
+    $(k + "Btn").classList.toggle("hidden", !has);
+    $(k + "Btn").classList.toggle("inline-flex", has);
+    if (!has) closeDrop(k);
+  }
 }
-function closePayload() { $("payloadDrop").classList.add("hidden"); $("payloadBtn").setAttribute("aria-expanded", "false"); }
-$("payloadBtn").onclick = (e) => {
-  e.stopPropagation();
-  if (!$("payloadDrop").classList.contains("hidden")) return closePayload();
-  $("payloadEndpoint").textContent = "POST /api/v3/customer/public/events";
-  $("payloadPre").innerHTML = jsonHtml(shownPayload());
-  $("payloadCopy").textContent = "Copy payload";
-  $("payloadDrop").classList.remove("hidden");
-  $("payloadBtn").setAttribute("aria-expanded", "true");
-};
-$("payloadCopy").onclick = () => {
-  navigator.clipboard.writeText(JSON.stringify(shownPayload(), null, 2));
-  $("payloadCopy").textContent = "Copied ✓";
-  setTimeout(() => ($("payloadCopy").textContent = "Copy payload"), 1400);
-};
-document.addEventListener("click", (e) => { if (!e.target.closest("#payloadDrop, #payloadBtn")) closePayload(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePayload(); });
+function closeDrop(k) { $(k + "Drop").classList.add("hidden"); $(k + "Btn").setAttribute("aria-expanded", "false"); }
+function closeDrops() { for (const k of Object.keys(DROPS)) closeDrop(k); }
+for (const [k, d] of Object.entries(DROPS)) {
+  const copyText = () => `Copy ${d.label}`;
+  $(k + "Btn").onclick = (e) => {
+    e.stopPropagation();
+    if (!$(k + "Drop").classList.contains("hidden")) return closeDrop(k);
+    closeDrops();
+    const req = lastRequest();
+    $(k + "Endpoint").textContent = `POST /api/v3/customer/public/events` + (k === "response" && req?.info?.status ? ` · ${req.info.status}` : "");
+    $(k + "Pre").innerHTML = typeof d.value() === "object" ? `<div class="-ml-4">${jsonTree(d.value())}</div>` : jsonHtml(d.value());
+    $(k + "Copy").textContent = copyText();
+    $(k + "Drop").classList.remove("hidden");
+    $(k + "Btn").setAttribute("aria-expanded", "true");
+  };
+  $(k + "Copy").onclick = () => {
+    const v = d.value();
+    navigator.clipboard.writeText(typeof v === "string" ? v : JSON.stringify(v, null, 2));
+    $(k + "Copy").textContent = "Copied ✓";
+    setTimeout(() => ($(k + "Copy").textContent = copyText()), 1400);
+  };
+}
+document.addEventListener("click", (e) => { if (!e.target.closest("[id$=Drop], #payloadBtn, #responseBtn")) closeDrops(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrops(); });
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Event modal: a summary of the single event, its location in full, and the
@@ -2014,12 +2141,14 @@ function findEvent(key) {
   const r = state.result;
   return r && [...r.events, ...r.web].find((e) => e.key === key);
 }
-function closeEventModal() { modalSeq++; $("evModal").classList.add("hidden"); document.body.style.overflow = ""; }
+let modalRaw = null;
+function closeEventModal() { modalSeq++; $("evSiteLink").classList.add("hidden"); $("evSiteLink").classList.remove("inline-flex"); $("evModal").classList.add("hidden"); document.body.style.overflow = ""; }
 $("evModal").addEventListener("click", (e) => {
   if (e.target === $("evModal") || e.target.closest("[data-close]")) return closeEventModal();
   const copy = e.target.closest("[data-copy-raw]");
   if (copy) {
-    navigator.clipboard.writeText($("evRaw").textContent);
+    const v = modalRaw;
+    navigator.clipboard.writeText(typeof v === "string" ? v : JSON.stringify(v, null, 2));
     copy.textContent = "Copied";
     setTimeout(() => (copy.textContent = "Copy"), 1200);
   }
@@ -2028,6 +2157,22 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("evMo
 
 // Pretty JSON with colors: keys, strings, numbers, booleans and null.
 // The text stays the same, so a copy of textContent is the plain JSON.
+// Collapsible JSON: objects and arrays fold, the first two levels start open. Copy
+// still writes the plain JSON.
+function jsonTree(value, key, depth = 0) {
+  const open = depth < 2;
+  const k = key === undefined ? "" : `<span class="text-sky-300">${esc(typeof key === "number" ? key : JSON.stringify(key))}</span>: `;
+  if (value === null || typeof value !== "object") {
+    const c = value === null ? "text-slate-500" : typeof value === "string" ? "text-emerald-300" : typeof value === "number" ? "text-amber-300" : "text-violet-300";
+    return `<div class="pl-4">${k}<span class="${c}">${esc(JSON.stringify(value))}</span></div>`;
+  }
+  const isArr = Array.isArray(value);
+  const entries = isArr ? value.map((v, i) => [i, v]) : Object.entries(value);
+  const [o, c] = isArr ? ["[", "]"] : ["{", "}"];
+  if (!entries.length) return `<div class="pl-4">${k}${o}${c}</div>`;
+  const meta = `<span class="text-slate-500">${entries.length} ${isArr ? "item" : "key"}${entries.length > 1 ? "s" : ""}</span>`;
+  return `<details class="jt pl-4"${open ? " open" : ""}><summary class="cursor-pointer select-none -ml-4 pl-4 hover:bg-white/5 rounded">${k}${o}<span class="jt-closed"> … ${c} ${meta}</span></summary>${entries.map(([ck, cv]) => jsonTree(cv, ck, depth + 1)).join("")}<div>${c}</div></details>`;
+}
 function jsonHtml(value) {
   const text = JSON.stringify(value, null, 2) ?? "null";
   return esc(text).replace(
@@ -2094,6 +2239,11 @@ function renderEventModal(ev, single, state_) {
   const listing = { ...listLoc, ...(ev.raw?.distance_km != null ? { distance_km: ev.raw.distance_km } : {}) };
   const singleLoc = single && typeof single === "object" ? single.location : null;
   const series = src.event_series;
+  const siteUuid = ev.uuid || pick(src, "uuid");
+  const site = $("evSiteLink");
+  site.classList.toggle("hidden", !(siteUuid && state.env));
+  site.classList.toggle("inline-flex", !!(siteUuid && state.env));
+  if (siteUuid && state.env) site.href = `/go/${encodeURIComponent(state.env)}/event/${encodeURIComponent(siteUuid)}`;
   $("evSummary").innerHTML = `
     <div class="flex gap-4">
       <div class="grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-xl bg-slate-100 text-slate-300 [&>*]:col-start-1 [&>*]:row-start-1">${ev.image ? imgHtml(ev.image, "h-8 w-8") : NO_IMAGE_ICON.replace("h-5 w-5", "h-8 w-8")}</div>
@@ -2121,7 +2271,8 @@ function renderEventModal(ev, single, state_) {
       ${locationHtml(singleLoc, listing)}
     </div>`;
   $("evRawLabel").textContent = state_;
-  $("evRaw").innerHTML = jsonHtml(single ?? ev.raw ?? null);
+  modalRaw = single ?? ev.raw ?? null;
+  $("evRaw").innerHTML = modalRaw && typeof modalRaw === "object" ? `<div class="-ml-4">${jsonTree(modalRaw)}</div>` : jsonHtml(modalRaw);
 }
 
 // Nothing of the event shows until the single event has answered.
